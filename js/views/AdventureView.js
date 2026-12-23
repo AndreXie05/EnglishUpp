@@ -11,7 +11,8 @@ class AdventureView extends View {
   get dictOk() { return !!this.adv; }
 
   begin(adv) {
-    this.adv = adv;
+    // As respostas mudam de ordem de cada vez (nos dados, a certa vem quase sempre primeiro)
+    this.adv = adv && { ...adv, scenes: Object.fromEntries(Object.entries(adv.scenes).map(([k, s]) => [k, s.choices ? { ...s, choices: Utils.shuffle(s.choices) } : s])) };
     this.scene = adv ? adv.scenes[adv.start] : null;
     this.history = []; // cenas já passadas: { scene, choice }
     this.picked = null; // índice da opção escolhida na cena atual
@@ -29,7 +30,7 @@ class AdventureView extends View {
 
   listPage() {
     const group = (kind, title, text) => `<section class="panel"><h2>${title}</h2><p class="muted" style="margin:0">${text}</p>
-      <div class="themes">${ADVENTURES.filter(a => a.kind === kind).map(a => this.card(a)).join("")}</div></section>`;
+      <div class="scgrid">${ADVENTURES.filter(a => a.kind === kind).map(a => this.card(a)).join("")}</div></section>`;
     return `<div><div class="eyebrow">${ADVENTURES.length} cenários</div><h1>Conversas e histórias</h1></div>
       <p class="muted" style="margin:0">Lês o que dizem, escolhes o que responder em inglês e a conversa (ou a história) continua. Cada resposta certa vale pontos.</p>
       ${group("dialogue", "Conversas", "Situações reais: pedir comida, fazer o check-in, uma entrevista.")}
@@ -38,18 +39,15 @@ class AdventureView extends View {
   }
 
   card(a) {
-    const r = this.progress.data.adv?.[a.id];
-    const pill = r ? `<span class="schip ${Progress.band(r.best)}">${r.best}%</span>` : `<span class="pill">Novo</span>`;
-    return `<button class="theme tcard" style="--lc:${ThemesView.LEVEL_COLORS[a.level] || "var(--accent)"}" data-action="advopen" data-v="${a.id}">
-      <div class="row" style="justify-content:space-between;width:100%"><span class="ticon" aria-hidden="true">${a.icon}</span>${pill}</div>
-      <span class="eyebrow tnum">${a.level}</span><span class="t">${this.esc(a.title)}</span>
-      <span class="muted" style="font-size:.9rem">${this.esc(a.intro)}</span></button>`;
+    const r = this.progress.data.adv?.[a.id], first = a.scenes[a.start];
+    return View.sceneCard({ art: a.id, color: ThemesView.LEVEL_COLORS[a.level], action: "advopen", value: a.id, level: a.level, title: a.title, text: a.intro,
+      quote: first.say.length > 74 ? `${first.say.slice(0, first.say.lastIndexOf(" ", 72))}…` : first.say, state: r ? `${r.best}%` : "Novo", fresh: !r });
   }
 
   /* ----- jogo ----- */
 
   bubble(who, en, pt, mine = false) {
-    return `<div class="chat ${mine ? "me" : "npc"}"><span class="cwho">${this.esc(mine ? "Tu" : who)}</span><div class="cb"><span>${this.esc(en)}</span>${this.showPt && pt ? `<small>${this.esc(pt)}</small>` : ""}</div></div>`;
+    return `<div class="chat ${mine ? "me" : "npc"} ${who === "Narrator" ? "story" : ""}"><span class="cava" aria-hidden="true">${mine ? "Tu" : this.esc(who[0] || "")}</span><span class="cwho">${this.esc(mine ? "Tu" : who)}</span><div class="cb"><span>${this.esc(en)}</span>${this.showPt && pt ? `<small>${this.esc(pt)}</small>` : ""}</div></div>`;
   }
 
   playPage() {
@@ -65,8 +63,7 @@ class AdventureView extends View {
       body += this.bubble("", c[0], c[1], true) + `<div class="fb ${c[2] ? "ok" : "no"}">${c[2] ? "✓ " : "✗ "}${this.esc(c[4])}</div>
         <div class="row"><button class="btn" data-action="advnext">Continuar →</button></div>`;
     }
-    return `<div class="row" style="justify-content:space-between"><span class="eyebrow">${a.icon} ${this.esc(a.title)} · ${a.level}</span>
-        <button class="linkbtn" data-action="advexit">Sair</button></div>
+    return `<div class="scenehead">${GameArt.svg(a.id)}<div class="shbar"><h1>${this.esc(a.title)}</h1><span class="sclevel" style="--lc:${ThemesView.LEVEL_COLORS[a.level]}">${a.level}</span><button class="btn small" data-action="advexit">Sair</button></div></div>
       <div class="row" style="justify-content:space-between"><span class="muted">${this.score} certas de ${this.total}</span>
         <button class="btn ghost small" data-action="advpt">${this.showPt ? "Esconder" : "Mostrar"} tradução</button></div>
       <section class="panel chatbox">${past}${body}</section>`;

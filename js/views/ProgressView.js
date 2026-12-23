@@ -12,6 +12,7 @@ class ProgressView extends View {
   render() {
     return `${this.heroPanel()}
       ${this.stats()}
+      ${this.weekPart()}
       ${this.levelBars()}
       ${this.badgesPanel()}
       ${this.examsPanel()}
@@ -74,15 +75,15 @@ class ProgressView extends View {
     const rows = levels.map(level => {
       const ex = new LevelExam(level, this.app.examContext());
       const best = this.progress.data.exams[level];
-      const status = best == null ? "" : ` · melhor ${best}%${this.progress.examPassed(level) ? " ✓" : ""}`;
-      const action = ex.ready ? `<button class="btn small" data-action="exam" data-v="${level}">${best == null ? "Fazer o exame" : "Repetir"}</button>`
-        : `<span class="muted">Faz pelo menos ${Math.ceil(ex.themes.length * LevelExam.READY)} lições (tens ${ex.lessonsDone})</span>`;
+      const action = ex.ready ? `<button class="btn small" data-action="gexam" data-v="${level}">${best == null ? "Lutar" : "Repetir"}</button>`
+        : `<button class="btn ghost small" data-action="gexam" data-v="${level}">Ver os bosses</button>`;
       const passed = this.progress.examPassed(level);
-      return `<div class="pexam ${passed ? "passed" : ""}" style="--lc:${ThemesView.LEVEL_COLORS[level]}"><span class="pexicon" aria-hidden="true">${passed ? "🏆" : ex.ready ? "⚔️" : "🔒"}</span>
-        <span class="pextext"><b>Exame ${level}</b><span class="muted">${best == null ? (ex.ready ? "Pronto para fazer" : "Ainda fechado") : `Melhor ${best}%${passed ? " · passaste" : ""}`}</span></span>${action}</div>`;
+      const minis = MiniExam.all(level, this.app.examContext()).slice(0, -1);
+      return `<div class="pexam ${passed ? "passed" : ""}" style="--lc:${ThemesView.LEVEL_COLORS[level]}"><span class="pexboss">${BossArt.svg(level, passed ? "down" : "calm")}</span>
+        <span class="pextext"><b>${level}: ${BossArt.get(level).name}</b><span class="muted">${minis.filter(x => x.passed).length} de ${minis.length} mini-bosses vencidos</span><span class="muted">${best == null ? (ex.ready ? "Pronto para lutar" : `Abre com ${ex.required} lições (tens ${ex.lessonsDone})`) : `Melhor ${best}%${passed ? " · passaste" : ""}`}</span></span>${action}</div>`;
     }).join("");
-    return `<section class="panel"><h2>🎓 Exames finais</h2>
-      <p class="muted" style="margin:0;font-size:.9rem">Cerca de 60 perguntas por nível: pronúncia, significado, escrever palavras, frases com espaço, gramática e perguntas sobre textos. Passas com ${LevelExam.PASS}%.</p>${rows}</section>`;
+    return `<section class="panel"><h2>Bosses dos exames finais</h2>
+      <p class="muted" style="margin:0;font-size:.9rem">Um por nível, com cerca de 60 perguntas em seis rondas: pronúncia, significado, escrita, frases, gramática e leitura. Cai com ${LevelExam.PASS}% de respostas certas.</p>${rows}</section>`;
   }
 
   writingStats() {
@@ -211,11 +212,6 @@ class ProgressView extends View {
   }
 
   onAction(action, value) {
-    if (action === "exam") {
-      const lesson = new LevelExam(value, this.app.examContext()).lesson();
-      if (lesson.exercises.length) this.app.show(new GrammarQuizView(this.app, new GrammarQuiz(lesson)));
-      return true;
-    }
     if (action === "bkexport") {
       const blob = new Blob([this.backupText()], { type: "application/json" });
       const a = document.createElement("a");

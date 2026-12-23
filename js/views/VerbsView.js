@@ -2,7 +2,7 @@
 class VerbsView extends View {
   static PER_PAGE = 9;
 
-  static TENSE_COLORS = ["#2F6FED", "#D6409F", "#8E4EC6", "#12A594", "#F5A524"];
+  static TENSE_COLORS = ["#4C93FF", "#F062B0", "#B27BEB", "#1FBFAA", "#FFB627"];
 
   static FILTERS = [["irregular", "Irregulares"], ["regular", "Regulares"], ["all", "Todos"]];
 
@@ -36,8 +36,8 @@ class VerbsView extends View {
     const verbBest = this.progress.data.verbBest;
     return `${GrammarView.header(this, "verbs", `${all.length} verbos · ${all.filter(v => v.irregular).length} irregulares`, "Verbos", "Os verbos mais usados, com o passado, o particípio e a conjugação em cada tempo. Clica num verbo para ver a tabela completa.")}
       <div class="vtiles">
-        ${tile("vdrill", "#2F6FED", "🎯", `Treinar ${this.filter === "all" ? "todos" : this.filter === "regular" ? "os regulares" : "os irregulares"}`, "15 perguntas em todos os tempos", best != null ? `🏅 ${best}%` : "")}
-        ${tile("vchallenge", "#F5A524", "⏱️", "Desafio de 60 s", "Quantos acertas em 1 minuto?", verbBest ? `🏆 ${verbBest}` : "")}
+        ${tile("vdrill", "#4C93FF", "🎯", `Treinar ${this.filter === "all" ? "todos" : this.filter === "regular" ? "os regulares" : "os irregulares"}`, "15 perguntas em todos os tempos", best != null ? `🏅 ${best}%` : "")}
+        ${tile("vchallenge", "#FFB627", "⏱️", "Desafio de 60 s", "Quantos acertas em 1 minuto?", verbBest ? `🏆 ${verbBest}` : "")}
       </div>
       <div class="dsearch"><span aria-hidden="true">🔍</span><input type="search" id="vsearch" placeholder="Procura um verbo (go, went, ir)…" autocomplete="off" autocapitalize="off" spellcheck="false" value="${this.esc(this.query)}" aria-label="Procurar verbo"></div>
       <div class="tabs" role="group" aria-label="Tipo">${VerbsView.FILTERS.map(([k, label]) =>
@@ -82,7 +82,7 @@ class VerbsView extends View {
         ${g ? `<span class="vtrule">${this.esc(g.rule)}</span>` : ""}</div>`;
     }).join("");
     return `<div class="row" style="justify-content:space-between"><span class="eyebrow">${v.irregular ? "Verbo irregular" : "Verbo regular"}</span><button class="linkbtn" data-action="vback">← Todos os verbos</button></div>
-      <section class="panel ghero vdhero" style="--gc:${v.irregular ? "#8E4EC6" : "#12A594"}"><span class="ghicon" aria-hidden="true">${v.irregular ? "⚡" : "✅"}</span>
+      <section class="panel ghero vdhero" style="--gc:${v.irregular ? "#B27BEB" : "#1FBFAA"}"><span class="ghicon" aria-hidden="true">${v.irregular ? "⚡" : "✅"}</span>
         <div class="ghtext"><div class="eyebrow">${v.irregular ? "Verbo irregular" : "Verbo regular"}</div><h1>${this.esc(v.base)}</h1><p style="margin:0;font-weight:700">${this.esc(v.pt)}</p></div></section>
       <section class="panel"><h2>🔑 As três formas</h2>
         <div class="vbig">${[["Infinitivo", v.base, "base"], ["Passado simples", v.past, "past"], ["Particípio passado", v.participle, "part"]].map(([k, f, c], i) =>
@@ -90,7 +90,7 @@ class VerbsView extends View {
         <div class="vmini">${[["3.ª pessoa (he / she / it)", v.third], ["Forma -ing", v.ing]].map(([k, f]) =>
           `<div><span class="muted">${k}</span><b>${this.esc(f)}</b><span class="ipa">${this.esc(this.ipaOf(f))}</span></div>`).join("")}</div></section>
       <section class="panel"><h2>📋 Conjugação</h2><div class="vtenses">${tenses}</div></section>
-      <section class="panel gcta" style="--gc:${v.irregular ? "#8E4EC6" : "#12A594"}"><div><h2 style="margin:0">Treinar “${this.esc(v.base)}”</h2>
+      <section class="panel gcta" style="--gc:${v.irregular ? "#B27BEB" : "#1FBFAA"}"><div><h2 style="margin:0">Treinar “${this.esc(v.base)}”</h2>
         <p class="muted" style="margin:0">8 perguntas com este verbo em todos os tempos.</p></div>
         <button class="btn" data-action="vdrill1" data-v="${this.esc(v.base)}">✏️ Começar</button></section>`;
   }

@@ -9,15 +9,33 @@ class App {
     this.ipa = new SentenceIpa(this.dict);
     this.grammar = GRAMMAR.map(g => new GrammarLesson(g));
     this.texts = TEXTS.map(t => new PracticalText(t));
-    this.progress = new Progress(this.storage.loadLocal());
+    this.progress = new Progress(this.recover(this.storage.loadLocal()));
     this.toast = new Toast(document.getElementById("toast"));
     this.nav = new NavBar(this);
     this.dictDrawer = new DictDrawer(this);
     this.main = document.getElementById("app");
+    this.trip = new DailyTrip(this);
     this.view = new HomeView(this);
     this.seenCount = this.progress.todayCount; // exercícios de hoje já mostrados no contador
     this.seenDay = DateUtils.today();
+    this.seenProgress = this.progress;
+    this.seenXp = this.progress.xp; // XP já mostrado no ecrã
     this.doneLessons = new Set(this.completedLessons());
+  }
+
+  // Se existir o ficheiro progresso-recuperado.js e este navegador ainda não tiver palavras estudadas, usa essa cópia.
+  // Só acontece uma vez: depois disso manda sempre o que está guardado, mesmo que se apague o progresso
+  recover(local) {
+    const copy = window.RECOVERED_PROGRESS, flag = "englishupp-recuperado";
+    try {
+      if (!copy || localStorage.getItem(flag) || Object.keys(local?.words || {}).length) return local;
+      if (local) localStorage.setItem(`${App.STORAGE_KEY}-antes`, JSON.stringify(local));
+      localStorage.setItem(App.STORAGE_KEY, JSON.stringify(copy));
+      localStorage.setItem(flag, DateUtils.today());
+      return copy;
+    } catch (e) {
+      return local;
+    }
   }
 
   // Lições com as 9 partes feitas; a festa só aparece para as que passam a concluídas agora
@@ -28,7 +46,10 @@ class App {
   start() {
     document.addEventListener("click", e => this.handleClick(e));
     document.addEventListener("submit", e => this.handleSubmit(e));
+    document.addEventListener("pointerdown", e => { Fx.pointer = { x: e.clientX, y: e.clientY }; }, true);
     document.addEventListener("keydown", e => {
+      Fx.quiet = !/^[0-9a-z]$/i.test(e.key); // Enter e setas só navegam; números e letras respondem
+      Fx.pointer = null;
       if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
       this.view.onKey(e);
     });
@@ -38,6 +59,7 @@ class App {
     this.storage.connectRemote(this.progress.toJSON()).then(remote => {
       if (remote) {
         this.progress = new Progress(remote);
+        this.seenXp = this.progress.xp;
         this.doneLessons = new Set(this.completedLessons());
       }
       this.render();
@@ -45,9 +67,13 @@ class App {
   }
 
   render() {
+    Fx.before(this);
+    const last = this.shown;
     this.nav.render();
-    this.main.innerHTML = this.view.render();
+    this.main.innerHTML = this.trip.bar() + this.view.render();
     this.view.afterRender();
+    this.shown = this.view;
+    Fx.after(this, last);
     this.dictDrawer?.sync(this.view);
   }
 
@@ -58,6 +84,7 @@ class App {
   }
 
   go(name) {
+    this.trip.on = false; // mudou de secção: a viagem espera no ecrã Hoje
     const views = {
       hoje: () => new HomeView(this),
       jogo: () => new GameView(this),
@@ -79,7 +106,16 @@ class App {
   }
 
   save() {
+    this.trip.check();
     const won = Achievements.update(this.progress);
+    if (this.seenProgress !== this.progress) {
+      // Progresso trocado (cópia carregada ou conta): não é XP ganho nem lições acabadas de concluir
+      if (this.seenProgress) { this.seenXp = this.progress.xp; this.doneLessons = new Set(this.completedLessons()); }
+      this.seenProgress = this.progress;
+    }
+    const gained = this.progress.xp - this.seenXp;
+    this.seenXp = this.progress.xp;
+    if (gained > 0) Fx.xp(gained);
     // Sequência: festa na primeira vez que a meta de hoje fica cumprida
     const today = DateUtils.today();
     if (this.progress.data.days.includes(today) && this.progress.data.streakShown !== today) {
@@ -95,6 +131,11 @@ class App {
     if (won.length) msgs.push(`Conquista: ${won.join(", ")}`);
     if (lv > (this.progress.data.lvl || 1)) msgs.push(`Subiste ao nível ${lv}: ${Rank.title(lv)}!`);
     this.progress.data.lvl = lv;
+    if (this.progress.rescued) {
+      this.progress.rescued = false;
+      const n = this.progress.streak();
+      msgs.unshift(`Dia recuperado! Tens ${n} dias seguidos`);
+    }
     if (msgs.length) this.toast.show(msgs.join(" · "));
     this.storage.save(this.progress.toJSON());
   }
@@ -133,9 +174,39 @@ class App {
     if (!el) return;
     const action = el.dataset.action;
     const value = el.dataset.v;
+    Fx.quiet = Fx.NAV.test(action);
     if (this.view.onAction(action, value, el)) return;
 
     switch (action) {
+      case "skin":
+        Skin.open();
+        break;
+      case "calmove":
+        Calendar.move(this.progress, Number(value));
+        break;
+      case "trip":
+        this.trip.go();
+        break;
+      case "tripswap":
+        this.trip.swap();
+        break;
+      case "run": {
+        // O Último Metro começa logo
+        const view = new RunView(this);
+        this.show(view);
+        view.begin();
+        break;
+      }
+      case "reveal": {
+        // Cartões com a tradução tapada
+        const back = el.parentElement.querySelector(".rv-back");
+        el.parentElement.classList.add("open");
+        back.inert = false;
+        break;
+      }
+      case "gexam":
+        this.show(new BossView(this, value));
+        break;
       case "nav":
         this.go(value);
         break;
@@ -169,6 +240,7 @@ class App {
 
   handleSubmit(e) {
     e.preventDefault();
+    Fx.quiet = false;
     this.view.onSubmit(e.target);
   }
 }

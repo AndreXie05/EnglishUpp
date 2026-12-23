@@ -53,6 +53,7 @@ class TowerView extends View {
   pick(key) {
     const q = this.q, ok = key === q.word.key;
     this.progress.recordStat?.(q.word, q.type, ok);
+    Fx.hit(ok);
     if (ok) {
       this.floors++;
       this.peak = Math.max(this.peak, this.floors);

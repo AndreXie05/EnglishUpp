@@ -102,8 +102,7 @@ class MysteryView extends View {
       this.progress.addGame(this.xp, "mystery");
       this.app.save();
     } else if (this.lost) {
-      this.progress.bump("games");
-      this.progress.exerciseDone("game:mystery");
+      this.progress.addGame(0, "mystery");
       this.app.save();
     }
   }

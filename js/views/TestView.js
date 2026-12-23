@@ -20,7 +20,7 @@ class TestView extends View {
   errorsCard() {
     const er = this.review;
     if (!er.items.length) {
-      return `<section class="panel tcardx" style="--tc:#E5484D"><div class="tchead"><span class="tcicon" aria-hidden="true">🎯</span><h2>Treino dos teus erros</h2></div>
+      return `<section class="panel tcardx" style="--tc:#F4656A"><div class="tchead"><span class="tcicon" aria-hidden="true">🎯</span><h2>Treino dos teus erros</h2></div>
         <p class="muted" style="margin:0">Ainda não tens erros por rever. Quando falhares uma palavra ou um exercício de gramática, aparece aqui.</p></section>`;
     }
     const c = er.counts(this.scope);
@@ -37,7 +37,7 @@ class TestView extends View {
     const buttons = [];
     if (c.w) buttons.push(`<button class="btn" data-action="trainWords">Palavras (${c.w})</button>`);
     if (c.g) buttons.push(`<button class="btn ${c.w ? "ghost" : ""}" data-action="trainGrammar">Gramática (${c.g})</button>`);
-    return `<section class="panel tcardx" style="--tc:#E5484D"><div class="tchead"><span class="tcicon" aria-hidden="true">🎯</span><h2>Treino dos teus erros</h2><span class="tcbig">${er.levelCount(null)}</span></div>
+    return `<section class="panel tcardx" style="--tc:#F4656A"><div class="tchead"><span class="tcicon" aria-hidden="true">🎯</span><h2>Treino dos teus erros</h2><span class="tcbig">${er.levelCount(null)}</span></div>
       <div class="ecounts"><span>📚 ${c.w} palavra${c.w === 1 ? "" : "s"}</span><span>📐 ${c.g} de gramática</span></div>
       <p class="muted" style="margin:0">Cada treino é novo: escolho ao acaso entre as perguntas que ainda falhas. O que acertares sai da lista; o que errares fica para o próximo treino.</p>
       <div class="tabs lvtabs" role="group" aria-label="Nível">${tab("", "Todos", er.levelCount(null))}${levels.map(([code, n]) => tab(code, code, n)).join("")}</div>
@@ -88,7 +88,7 @@ class TestView extends View {
             <button class="btn ghost small" data-action="weakdrill" data-v="${s.kind}:${this.esc(s.id)}">Treinar</button></div>`;
         }).join("")}</div>`
       : `<p class="muted" style="margin:0">Ainda não há dados suficientes. Faz alguns exercícios e testes; quando houver um padrão de erros, aparece aqui.</p>`;
-    return `<section class="panel tcardx" style="--tc:#F5A524"><div class="tchead"><span class="tcicon" aria-hidden="true">🔍</span><div><div class="eyebrow">Análise</div><h2>Os teus pontos fracos</h2></div></div>${body}</section>`;
+    return `<section class="panel tcardx" style="--tc:#FFB627"><div class="tchead"><span class="tcicon" aria-hidden="true">🔍</span><div><div class="eyebrow">Análise</div><h2>Os teus pontos fracos</h2></div></div>${body}</section>`;
   }
 
   render() {

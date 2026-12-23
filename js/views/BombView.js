@@ -64,6 +64,7 @@ class BombView extends View {
   pick(key) {
     const q = this.q, ok = key === q.word.key;
     this.progress.recordStat?.(q.word, q.type, ok);
+    Fx.hit(ok);
     if (ok) { this.score++; this.last = "✅ Certo!"; } else {
       this.fuse -= 4;
       this.last = `❌ Era “${this.esc(GameView.answerLabel(q))}”. O rastilho ficou mais curto!`;

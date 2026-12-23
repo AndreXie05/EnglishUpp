@@ -13,6 +13,37 @@ class View {
   // Separador da barra de navegação que fica ativo neste ecrã
   get tab() { return null; }
 
+  // Resumo dos últimos 7 dias
+  weekPart() {
+    const w = DailyFun.week(this.progress);
+    if (!w.days && !w.xp) return "";
+    const max = Math.max(1, ...w.per.map(d => d.xp));
+    const bars = w.per.map(d => `<div class="wbar" title="${this.esc(d.d)}: ${d.xp} XP"><i style="height:${Math.round(d.xp / max * 100)}%"></i><span>${["D", "S", "T", "Q", "Q", "S", "S"][new Date(d.d + "T12:00").getDay()]}</span></div>`).join("");
+    const diff = w.days - w.prevDays;
+    const trend = diff > 0 ? `Mais ${diff} dia${diff > 1 ? "s" : ""} do que na semana passada.` : diff < 0 ? `Menos ${-diff} dia${diff < -1 ? "s" : ""} do que na semana passada. Vamos recuperar!` : "Igual à semana passada.";
+    return `<section class="panel trainweek"><h2>Últimos 7 dias</h2>
+      <div class="phchips"><span>${w.days}/7 dias de meta</span><span>${w.right} certas</span><span>${w.lessons} lições</span><span>${w.xp} XP</span></div>
+      <div class="wbars" aria-hidden="true">${bars}</div>
+      <p class="muted" style="margin:0">${trend}${w.xp ? ` Melhor dia: ${this.esc(DateUtils.format(w.best.d))} (${w.best.xp} XP).` : ""}</p></section>`;
+  }
+
+  // Cartão dos Textos e da Gramática: em cima uma amostra do que lá está, em baixo o título e uma casa por pergunta
+  static previewCard({ top, topClass = "", color, level, action, value, title, sub, badge, state, on, total, meta }) {
+    const e = Utils.esc, segs = Array.from({ length: total }, (_, k) => `<i class="${k < on ? "on" : ""}"></i>`).join("");
+    return `<button class="scard pvcard ${state}" style="--lc:${ThemesView.LEVEL_COLORS[level] || "var(--accent)"};--pc:${color}" data-action="${action}" data-v="${e(value)}">
+      <span class="pvtop ${topClass}" aria-hidden="true">${top}</span><span class="scstate ${state}">${badge}</span>
+      <span class="scbody"><span class="sctitle"><b>${e(title)}</b><span class="sclevel">${e(level)}</span></span><span class="sctext">${e(sub)}</span>
+        <span class="pvfoot"><span class="pvsegs">${segs}</span><span>${meta}</span></span></span></button>`;
+  }
+
+  // Cartão com uma cena desenhada (conversas, histórias e cidades)
+  static sceneCard({ art, color, action, value, level, title, text, quote = "", state, fresh = false, off = false, pressed = null }) {
+    const e = Utils.esc;
+    return `<button class="scard" style="--lc:${color || "var(--accent)"}" data-action="${action}" data-v="${e(value)}" ${off ? "disabled" : ""} ${pressed == null ? "" : `aria-pressed="${pressed}"`}>
+      <span class="scart">${GameArt.svg(art)}<span class="scstate ${fresh ? "new" : ""}">${e(state)}</span></span>
+      <span class="scbody">${quote ? `<span class="scquote">${e(quote)}</span>` : ""}<span class="sctitle"><b>${e(title)}</b><span class="sclevel">${e(level)}</span></span><span class="sctext">${e(text)}</span></span></button>`;
+  }
+
   // Cada ecrã devolve o seu HTML
   render() {
     return "";
@@ -38,6 +69,12 @@ class View {
       ${e ? `<span>= ${this.esc(e.pt)}</span>${e.en.toLowerCase() !== w ? ` <span class="muted">(de <i>${this.esc(e.en)}</i>)</span>` : ""}`
         : full ? `<span>= forma curta de <i>${this.esc(full)}</i></span>`
         : `<span class="muted">não está no dicionário: o sentido vê-se na tradução</span>`}</div>`;
+  }
+
+  // Conteúdo tapado: tentas lembrar-te e só depois carregas para ver (hidden = false mostra-o logo)
+  static reveal(html, hidden = true) {
+    if (!hidden) return html;
+    return `<div class="reveal"><div class="rv-back" inert>${html}</div><button class="rv-cover" data-action="reveal">Lembras-te? Mostrar</button></div>`;
   }
 
   // Trata ações próprias do ecrã; devolve true se tratou

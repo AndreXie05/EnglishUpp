@@ -141,7 +141,10 @@ class Quiz {
 
   // A frase com a palavra trocada por outra (e a/an acertado), ou null se a palavra não aparece na forma base
   static swapWord(sentence, word, other, theme) {
-    const r = theme.wordRanges(sentence).find(x => x.key === word.key);
+    // As trocas de uma pergunta são todas na mesma frase: procura a palavra só uma vez
+    const id = `${theme.id}|${word.key}|${sentence}`;
+    if (Quiz.lastRange?.id !== id) Quiz.lastRange = { id, r: theme.wordRanges(sentence).find(x => x.key === word.key) };
+    const r = Quiz.lastRange.r;
     if (!r || sentence.slice(r.start, r.end).toLowerCase() !== word.en.toLowerCase()) return null;
     if (new RegExp(`\\b${Utils.escapeRegExp(other.en)}\\b`, "i").test(sentence)) return null;
     const rep = /[A-Z]/.test(sentence[r.start]) ? other.en[0].toUpperCase() + other.en.slice(1) : other.en;
@@ -154,26 +157,49 @@ class Quiz {
   sentenceOptions(word, theme, sent, distractors, type, pool) {
     const T = Question.TYPES;
     const right = Object.assign(Object.create(word), { exEn: sent.en, exPt: sent.pt });
-    const wrong = [];
+    const wrong = [], same = (a, b) => Quiz.similarPt(a.pt, b.pt) || Quiz.synonymsOf(a.en).includes(b.en.toLowerCase());
     if (type === T.SENT_EN) {
       const syn = Quiz.synonymsOf(word.en);
-      const near = Utils.shuffle(pool.filter(w => w.key !== word.key && w.pos === word.pos && !syn.includes(w.en.toLowerCase()) && !Quiz.similarPt(w.pt, word.pt)))
-        .sort((x, y) => (y.themeId === word.themeId) - (x.themeId === word.themeId));
+      const near = this.rank(word, pool.filter(w => w.key !== word.key && w.pos === word.pos && !syn.includes(w.en.toLowerCase()) && !Quiz.similarPt(w.pt, word.pt)), T.PT_EN);
       for (const d of near) {
         if (wrong.length >= 3) break;
-        if (wrong.some(o => Quiz.similarPt(o.pt, d.pt))) continue;
+        if (wrong.some(o => same(o, d)) || Quiz.ptTokens(d.pt).some(t => Quiz.ptTokens(sent.pt).includes(t))) continue;
         const s = Quiz.swapWord(sent.en, word, d, theme);
         if (s) wrong.push(Object.assign(Object.create(d), { exEn: s }));
       }
     }
-    return Utils.shuffle([right, ...wrong, ...distractors.slice(wrong.length)]);
+    const keys = new Set(wrong.map(w => w.key)), rest = distractors.filter(w => !keys.has(w.key) && !wrong.some(o => same(o, w)));
+    return Utils.shuffle([right, ...wrong, ...rest.slice(0, 3 - wrong.length)]);
   }
 
   // Palavras com o mesmo sentido: se uma é a resposta, as outras nunca entram como opção errada
-  static SYNONYMS = [["hello", "hi"], ["goodbye", "bye", "see you later"], ["thank you", "thanks"], ["sorry", "excuse me", "pardon"], ["yes", "yeah"], ["no", "nope"]];
+  static SYNONYMS = [["hello", "hi"], ["goodbye", "bye", "see you later"], ["thank you", "thanks"], ["sorry", "excuse me", "pardon"], ["yes", "yeah"], ["no", "nope"],
+    ["speak", "talk", "say", "tell", "chat"], ["start", "begin", "commence", "launch"], ["finish", "end", "complete"], ["big", "large", "huge", "enormous", "massive"], ["small", "little", "tiny"],
+    ["fast", "quick", "rapid", "swift"], ["beautiful", "pretty", "handsome", "lovely", "attractive", "good-looking"], ["difficult", "hard", "tough", "challenging"], ["easy", "simple", "straightforward"],
+    ["happy", "glad", "pleased", "cheerful", "delighted", "joyful"], ["sad", "unhappy", "miserable", "depressed"], ["angry", "furious", "annoyed", "mad", "irritated"], ["afraid", "scared", "frightened", "terrified"],
+    ["sick", "ill", "unwell"], ["clever", "smart", "intelligent", "bright", "brilliant"], ["worried", "anxious", "nervous", "concerned"], ["surprised", "amazed", "shocked", "astonished"], ["tired", "exhausted", "worn out"],
+    ["cold", "chilly", "freezing", "cool"], ["hot", "warm", "scorching", "boiling"], ["wet", "damp", "humid", "soaked"], ["thin", "slim", "slender", "skinny", "narrow"], ["fat", "overweight", "plump", "thick"],
+    ["buy", "purchase", "get"], ["choose", "select", "pick"], ["repair", "fix", "mend", "renovate"], ["rent", "hire", "let", "lease"], ["book", "reserve"], ["close", "shut"], ["look", "watch", "see", "stare", "gaze"], ["listen", "hear"],
+    ["job", "work", "career", "occupation", "profession", "employment"], ["trip", "journey", "travel", "voyage", "tour"], ["shop", "store"], ["street", "road", "avenue"], ["film", "movie"], ["autumn", "fall"], ["flat", "apartment"], ["rubbish", "trash", "garbage", "waste", "litter"],
+    ["holiday", "holidays", "vacation"], ["lift", "elevator"], ["underground", "subway", "tube", "metro"], ["taxi", "cab"], ["mobile phone", "cell phone", "smartphone", "phone"], ["trousers", "pants", "jeans"], ["jumper", "sweater", "pullover"], ["trainers", "sneakers"],
+    ["friendly", "kind", "nice", "gentle", "outgoing", "sociable"], ["rude", "impolite", "discourteous"], ["polite", "courteous", "respectful"], ["funny", "fun", "amusing", "witty", "entertaining"], ["boring", "dull", "tedious"], ["important", "essential", "vital", "crucial", "key", "significant"],
+    ["jealous", "envious"], ["shy", "timid", "reserved"], ["stubborn", "obstinate"], ["dangerous", "risky", "hazardous"], ["safe", "secure"], ["quiet", "silent", "calm", "peaceful"], ["noisy", "loud"], ["rich", "wealthy", "well-off", "loaded", "affluent"], ["poor", "broke", "hard up"],
+    ["strange", "odd", "weird", "unusual", "peculiar"], ["awful", "terrible", "horrible", "dreadful", "bad"], ["great", "good", "excellent", "wonderful", "fantastic", "amazing"], ["tasty", "delicious"], ["modern", "contemporary"], ["old-fashioned", "outdated"],
+    ["increase", "rise", "grow", "soar", "go up"], ["decrease", "reduce", "fall", "drop", "decline", "cut down", "plummet"], ["cause", "trigger", "spark", "bring about", "lead to", "result in"], ["show", "demonstrate", "display", "reveal"], ["suggest", "propose", "recommend"],
+    ["sack", "dismiss", "fire", "lay off"], ["quit", "give up", "resign"], ["unemployed", "out of work", "redundant"], ["part time", "part-time"], ["full time", "full-time"], ["put off", "postpone", "delay", "reschedule"], ["help", "assist", "support", "aid"], ["need", "require"],
+    ["wage", "salary", "pay", "income"], ["illness", "disease", "sickness"], ["ache", "pain", "hurt", "sore"], ["injure", "wound", "hurt"], ["recover", "get better", "heal"], ["doctor", "gp", "physician"], ["chemist", "pharmacy"], ["restart", "reboot"], ["crash", "freeze"], ["unwind", "relax", "rest"],
+    ["share", "stream", "broadcast", "live-stream"], ["wireless", "cordless", "hands-free"], ["shout", "yell", "scream"], ["nearly", "almost"], ["maybe", "perhaps"], ["however", "nevertheless", "nonetheless", "but"], ["therefore", "thus", "hence", "so", "consequently"], ["about", "around", "approximately", "roughly"],
+    ["often", "frequently", "usually", "regularly"], ["rarely", "seldom", "hardly ever"], ["daily", "every day"], ["mean", "selfish", "stingy"], ["accurate", "exact", "precise"], ["enough", "sufficient"], ["famous", "well-known", "renowned"], ["mum", "mother"], ["dad", "father"], ["kid", "child"],
+    ["interrupt", "disturb"], ["mock", "tease"], ["blunt", "direct", "tactless"], ["convince", "persuade"], ["allow", "let", "permit"], ["prevent", "avoid", "stop"], ["try", "attempt"], ["error", "mistake"], ["answer", "reply", "respond"], ["complain", "moan"], ["argue", "quarrel", "fall out with"],
+    ["sofa", "couch"], ["cooker", "stove", "oven"], ["cupboard", "wardrobe", "closet"], ["garden", "yard"], ["luggage", "baggage", "suitcase"], ["sea", "ocean"], ["stone", "rock"], ["wood", "forest"], ["present", "gift"], ["party", "celebration"], ["goal", "aim", "target", "objective"], ["benefit", "advantage"], ["drawback", "disadvantage"]];
 
   static synonymsOf(en) {
     const e = en.toLowerCase();
+    if (!Quiz.SYN_CACHE) Quiz.SYN_CACHE = {};
+    return (Quiz.SYN_CACHE[e] ||= Quiz.findSynonyms(e));
+  }
+
+  static findSynonyms(e) {
     return Quiz.SYNONYMS.filter(g => g.includes(e)).flatMap(g => g).filter(x => x !== e);
   }
 
@@ -220,11 +246,32 @@ class Quiz {
 
   // Palavras de pt muito parecidas (uma contém a outra, ou partilham uma palavra de 4+ letras) confundem em vez de testar
   static ptTokens(s) {
-    return Utils.normalize(s).split(/[^a-zà-ú]+/).filter(t => t.length >= 4);
+    if (!Quiz.TOKENS.has(s)) Quiz.TOKENS.set(s, Quiz.makeTokens(s));
+    return Quiz.TOKENS.get(s);
   }
 
+  static TOKENS = new Map();
+
+  static makeTokens(s) {
+    return Quiz.plainPt(s).split(" ").filter(t => t.length >= 3 && !Quiz.PT_STOP.has(t)).map(t => t.length > 4 ? t.replace(/(?:os|as|o|a|s)$/, "") : t);
+  }
+
+  // Sem acentos nem pontuação (Utils.normalize é para inglês e parte as palavras portuguesas nos acentos)
+  static plainPt(s) {
+    if (!Quiz.PLAIN.has(s)) Quiz.PLAIN.set(s, Quiz.makePlain(s));
+    return Quiz.PLAIN.get(s);
+  }
+
+  static PLAIN = new Map(); // já calculadas: cada pergunta compara centenas de traduções
+
+  static makePlain(s) {
+    return Dictionary.plain(s).replace(/[^a-z0-9]+/g, " ").trim();
+  }
+
+  static PT_STOP = new Set("com sem que por para uma uns dos das nos nas pelo pela ser estar ter fazer algo alguem muito mais pessoa coisa".split(" "));
+
   static similarPt(a, b) {
-    const x = Utils.normalize(a), y = Utils.normalize(b);
+    const x = Quiz.plainPt(a), y = Quiz.plainPt(b);
     if (!x || !y) return false;
     if (x === y) return true;
     if (Math.min(x.length, y.length) >= 4 && (x.includes(y) || y.includes(x))) return true;
@@ -253,10 +300,14 @@ class Quiz {
       type = T.FILL_PT;
       sent = this.pickPair(word, theme, true);
     }
-    // Palavra no meio de uma lista e não há outra frase: mostra a tradução para se saber qual é
-    if ((type === T.FILL || type === T.FILL_WRITE) && sent.pt && Quiz.inList(sent.en, word, theme)) {
+    // Sem a tradução, quase todas as frases aceitam mais do que uma palavra (“The dress is ___”: azul? curto? novo?).
+    // Por isso, ao escolher, a tradução aparece sempre: todas as opções fazem sentido, mas só uma diz aquilo.
+    // Ao escrever, só é preciso quando a palavra está no meio de uma lista
+    if (sent?.pt && (type === T.FILL || (type === T.FILL_WRITE && Quiz.inList(sent.en, word, theme)))) {
       type = type === T.FILL ? T.FILL_PT : T.FILL_WRITE_PT;
     }
+    // Uma frase comprida entre traduções curtas denuncia-se: aí mostram-se frases inglesas iguais, só com uma palavra trocada
+    if (type === T.SENT_PT && sent.en.split(" ").length > 12) type = T.SENT_EN;
     const isFill = type === T.FILL || type === T.FILL_PT;
 
     // Distratores: nunca de lições à frente da palavra. Na 1.ª lição só do próprio tema; na 3.ª, das lições 1, 2 e 3
@@ -266,67 +317,107 @@ class Quiz {
     const all = this.dict.allWords.filter(w => w.key !== word.key && w.pt !== word.pt && w.ipa !== word.ipa && !syn.includes(w.en.toLowerCase())
       && (!sentType || (w.exEn && w.exPt && w.exEn !== word.exEn && w.exPt !== word.exPt)));
     const pool = all.filter(w => this.dict.theme(w.themeId).index <= upto);
+    // As opções erradas são as que mais se confundem com a certa; o acaso (maior quando a dificuldade desce) dá variedade
+    if (type === T.IPA) {
+      // Pronúncias erradas mas credíveis da própria palavra, em vez das de outras palavras (que se topam logo)
+      const traps = IpaTrap.wrong(word.en, word.ipa);
+      if (traps.length === 3) {
+        const fake = traps.map((ipa, i) => Object.assign(Object.create(Word.prototype), word, { en: `${word.en}~${i + 1}`, ipa }));
+        const q = new Question(word, type, Utils.shuffle([word, ...fake]), retry);
+        q.sentence = sent;
+        return q;
+      }
+    }
     let distractors;
     if (isFill) {
       // Opções: só do mesmo tema na 1.ª lição; a partir da 2.ª, também de lições anteriores.
       // Quase sempre da mesma classe de palavra; uma vez ou outra pode entrar outra para variar.
       // Fora ficam as que já estão na frase ou cuja tradução repete palavras da frase (sinónimos)
-      const norm = s => Utils.normalize(s).split(/[^a-zà-ú]+/).filter(t => t.length >= 4);
-      const pt = new Set(norm(sent.pt + " " + word.pt));
+      const pt = new Set(Quiz.ptTokens(sent.pt + " " + word.pt));
       const sentence = sent.en.toLowerCase();
-      const ok = w => w.key !== word.key && !sentence.includes(w.en.toLowerCase())
+      const ok = w => !sentence.includes(w.en.toLowerCase())
         && !w.en.toLowerCase().split(" ").some(t => t.length > 3 && word.en.toLowerCase().includes(t))
-        && !norm(w.pt).some(t => pt.has(t));
-      const pool = all.filter(w => this.dict.theme(w.themeId).index <= upto && ok(w));
-      const same = Utils.shuffle(pool.filter(w => w.pos === word.pos));
-      const other = Utils.shuffle(pool.filter(w => w.pos !== word.pos));
-      const byLen = list => [...list].sort((x, y) => Math.abs(x.en.length - word.en.length) - Math.abs(y.en.length - word.en.length));
-      distractors = this.level > 0 ? byLen(same).slice(0, 3) : same.slice(0, 3);
-      if (this.level < 0 && other.length >= 3) distractors = other.slice(0, 3);
-      else if (other.length && (same.length < 3 || (this.level === 0 && Math.random() < 0.12))) distractors = same.slice(0, 2).concat(other.slice(0, 1));
-      distractors = [...new Set(distractors.concat(same, other))].slice(0, 3);
-    } else {
-      let same = Utils.shuffle(pool.filter(w => w.themeId === word.themeId));
-      let others = Utils.shuffle(pool.filter(w => w.themeId !== word.themeId));
-      if (this.level > 0) {
-        // Difícil: parecidas (mesmo tema e classe de palavra)
-        same = same.sort((x, y) => (y.pos === word.pos) - (x.pos === word.pos));
-        distractors = same.slice(0, 3).concat(others).slice(0, 3);
-      } else if (this.level < 0) {
-        // Fácil: de outros temas e outra classe
-        others = others.sort((x, y) => (x.pos === word.pos) - (y.pos === word.pos));
-        distractors = others.slice(0, 3).concat(same).slice(0, 3);
-      } else {
-        distractors = same.slice(0, 2).concat(others, same.slice(2)).slice(0, 3);
-      }
-    }
+        && !Quiz.ptTokens(w.pt).some(t => pt.has(t));
+      const ranked = this.rank(word, pool.filter(ok), type);
+      const same = ranked.filter(w => w.pos === word.pos);
+      distractors = [...new Set([...same.slice(0, 3), ...ranked])].slice(0, 3);
+    } else distractors = this.rank(word, pool, type, sent);
     // Só se uma lição tiver muito poucas palavras é que se vai buscar o que falta às seguintes (quase nunca)
     if (distractors.length < 3) {
       const extra = Utils.shuffle(all.filter(w => !distractors.includes(w) && (type !== T.IPA || w.ipa !== word.ipa)));
       distractors = distractors.concat(extra).slice(0, 3);
     }
-    if (!isFill) distractors = this.cleanDistractors(distractors, word, type, all);
+    // Também no espaço: as opções não podem querer dizer o mesmo umas que as outras
+    distractors = this.cleanDistractors(distractors, word, isFill ? T.PT_EN : type, all, isFill ? sent : null);
     const options = type === T.SENT_EN || type === T.SENT_PT ? this.sentenceOptions(word, theme, sent, distractors, type, pool) : Utils.shuffle([word, ...distractors]);
     const q = new Question(word, type, options, retry);
     q.sentence = sent;
     return q;
   }
 
-  // Tira opções que se confundem com a certa ou entre si (mesmo texto, traduções parecidas), mantendo a ordem de preferência.
-  // Os lugares que ficam vagos vêm de outras palavras (só de lições até à da palavra). Sem alternativas, mantém o que havia
-  cleanDistractors(chosen, word, type, all) {
+  // Semelhança de escrita entre duas palavras (0 a 1), pela distância de edição
+  static spelling(a, b) {
+    a = a.toLowerCase(); b = b.toLowerCase();
+    let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const row = [i];
+      for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = row;
+    }
+    return 1 - prev[b.length] / Math.max(a.length, b.length, 1);
+  }
+
+  static SETS = new Map();
+
+  // Quanto as duas frases têm em comum (0 a 1)
+  static overlap(a, b) {
+    const words = s => {
+      if (!Quiz.SETS.has(s)) Quiz.SETS.set(s, new Set(Quiz.plainPt(s).split(" ")));
+      return Quiz.SETS.get(s);
+    };
+    const x = words(a), y = words(b);
+    return [...x].filter(t => y.has(t)).length / Math.max(x.size, y.size, 1);
+  }
+
+  // Ordena as palavras da mais para a menos enganadora: mesma classe, mesmo tema, escrita ou som parecidos,
+  // frase parecida (nas perguntas de frases) e palavras com que já trocaste esta
+  rank(word, pool, type, sent = null) {
+    const T = Question.TYPES, mixed = this.progress.wordState?.(word.key)?.mix || {};
+    const chance = this.level > 0 ? 1.2 : this.level < 0 ? 4 : 2.4;
+    const near = w => w.themeId === word.themeId || w.en[0].toLowerCase() === word.en[0].toLowerCase() || mixed[w.key];
+    const list = pool.filter(near).concat(Utils.shuffle(pool.filter(w => !near(w))).slice(0, 150));
+    const score = w => {
+      let n = Math.random() * chance + (w.pos === word.pos ? 3 : 0) + (w.themeId === word.themeId ? 1.6 : 0) + (mixed[w.key] ? 2.5 : 0);
+      if (type === T.SENT_PT || type === T.SENT_EN) n += Quiz.overlap(sent.pt, w.exPt) * 9 - Math.abs(sent.pt.length - w.exPt.length) / 8;
+      else if (type === T.IPA_EN) n += Quiz.spelling(word.ipa, w.ipa) * 9;
+      else n += Quiz.spelling(word.en, w.en) * 4;
+      return n;
+    };
+    return list.map(w => [score(w), w]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+  }
+
+  // Tira opções que se confundem com a certa ou entre si (mesmo texto, mesmo sentido), mantendo a ordem de preferência.
+  // Os lugares que ficam vagos vêm de outras palavras: primeiro das lições até à da palavra, e só depois das seguintes
+  cleanDistractors(chosen, word, type, all, fill = null) {
     const T = Question.TYPES;
     const shown = { [T.EN_PT]: w => w.pt, [T.CTX]: w => w.pt, [T.IPA]: w => w.ipa, [T.SENT_PT]: w => w.exPt, [T.SENT_EN]: w => w.exEn }[type] || (w => w.en);
-    const byPt = [T.EN_PT, T.CTX, T.PT_EN, T.WRITE, T.SENT_PT, T.SENT_EN].includes(type);
-    const clash = (a, b) => Utils.normalize(shown(a)) === Utils.normalize(shown(b)) || (byPt && Quiz.similarPt(a.pt, b.pt));
-    const upto = this.dict.theme(word.themeId).index;
-    const spare = Utils.shuffle(all.filter(w => !chosen.includes(w) && this.dict.theme(w.themeId).index <= upto));
+    const byPt = type !== T.IPA && type !== T.IPA_EN;
+    const clash = (a, b) => Quiz.plainPt(shown(a)) === Quiz.plainPt(shown(b)) || (byPt && (Quiz.similarPt(a.pt, b.pt) || Quiz.synonymsOf(a.en).includes(b.en.toLowerCase())))
+      || (type === T.SENT_PT && Quiz.overlap(a.exPt, b.exPt) > 0.8);
+    const upto = this.dict.theme(word.themeId).index, taken = new Set(chosen);
+    const text = fill ? fill.en.toLowerCase() : "", ptText = fill ? new Set(Quiz.ptTokens(fill.pt)) : null;
+    const fits = w => !fill || (!text.includes(w.en.toLowerCase()) && !Quiz.ptTokens(w.pt).some(t => ptText.has(t)));
     const out = [];
-    for (const w of [...chosen, ...spare]) {
-      if (out.length >= 3) break;
-      if (!clash(w, word) && !out.some(o => clash(w, o))) out.push(w);
-    }
-    return out.length === 3 ? out : chosen;
+    const take = list => {
+      for (const w of list) {
+        if (out.length >= 3) return;
+        if (fits(w) && !clash(w, word) && !out.some(o => clash(w, o))) out.push(w);
+      }
+    };
+    take(chosen);
+    if (out.length < 3) take(Utils.shuffle(all.filter(w => !taken.has(w) && this.dict.theme(w.themeId).index <= upto)));
+    if (out.length < 3) take(Utils.shuffle(all.filter(w => this.dict.theme(w.themeId).index > upto)));
+    return out;
   }
 
   // 3 certas seguidas sobem a dificuldade; 2 erradas nas últimas 3 descem. As perguntas que faltam são refeitas
@@ -386,7 +477,7 @@ class Quiz {
     if (q.retry) return;
     if (ok) this.score++;
     else {
-      if (!q.written) this.progress.recordConfusion(q.word.key, given);
+      if (!q.written && this.dict.has(given)) this.progress.recordConfusion(q.word.key, given);
       this.wrong.push(q.word);
       // a pergunta repetida volta daqui a umas perguntas (ou no fim), e com outro tipo
       this.queue.splice(Math.min(this.index + 4, this.queue.length), 0, this.makeQuestion(q.word, true, q.type));

@@ -7,8 +7,6 @@ class GrammarQuizView extends View {
 
   get tab() { return "gramatica"; }
 
-  get dictOk() { return !this.quiz.lesson.exam; }
-
   render() {
     return this.quiz.finished ? this.resultScreen() : this.questionScreen();
   }
@@ -24,14 +22,19 @@ class GrammarQuizView extends View {
   }
 
   questionScreen() {
-    const qz = this.quiz, x = qz.current, a = qz.answered;
+    const qz = this.quiz;
+    return `<div class="row" style="justify-content:space-between"><span class="eyebrow">${this.esc(qz.lesson.pt)} · ${qz.index + 1} de ${qz.items.length}</span><button class="linkbtn" data-action="gexit">Sair</button></div>
+      <div class="bar"><i style="width:${qz.progressPercent}%"></i></div>${this.questionBody()}`;
+  }
+
+  // O texto (se houver) e a pergunta; o combate com o boss também usa isto
+  questionBody() {
+    const x = this.quiz.current, a = this.quiz.answered;
     const hint = x.t === "f" ? `<div class="muted">Palavra de base: <b>${this.esc(x.h)}</b></div>`
       : x.t === "r" && x.h ? `<div class="muted">Começa com: <b>${this.esc(x.h)}</b></div>`
       : x.t === "w" && x.h ? `<div class="muted">${this.esc(x.h)}</div>` : "";
     const area = x.t === "c" ? this.options(x) : this.writeForm(a, x.t === "r");
-    return `<div class="row" style="justify-content:space-between"><span class="eyebrow">${this.esc(qz.lesson.pt)} · ${qz.index + 1} de ${qz.items.length}</span><button class="linkbtn" data-action="gexit">Sair</button></div>
-      <div class="bar"><i style="width:${qz.progressPercent}%"></i></div>
-      ${x.passage ? `<section class="panel reading"><h2>${this.esc(x.passage.title)}</h2>${x.passage.paragraphs.map(p => `<p style="margin:0">${this.esc(p)}</p>`).join("")}</section>` : ""}
+    return `${x.passage ? `<section class="panel reading"><h2>${this.esc(x.passage.title)}</h2>${x.passage.paragraphs.map(p => `<p style="margin:0">${this.esc(p)}</p>`).join("")}</section>` : ""}
       <section class="panel quizcard" style="gap:16px"><div class="eyebrow">${GrammarExercise.KINDS[x.t]}</div>
         <p class="sentence">${this.sentence(x.q)}</p>${hint}${area}${a ? this.feedback(x, a) : ""}</section>`;
   }
@@ -56,12 +59,17 @@ class GrammarQuizView extends View {
       <div class="row"><button class="btn" id="nextbtn" data-action="gnext">Continuar</button></div>`;
   }
 
+  // O que falhou, com a resposta certa
+  wrongList() {
+    const qz = this.quiz;
+    return qz.wrong.length ? `<section class="panel"><h2>Para rever</h2>${qz.wrong.map(x =>
+      `<div class="ex">${this.sentence(x.q)}<br><b>${this.esc(x.answers[0])}</b>${x.why ? `<br><i>${this.esc(x.why)}</i>` : ""}</div>`).join("")}</section>` : "";
+  }
+
   resultScreen() {
     const qz = this.quiz, pct = qz.percent;
-    const exam = qz.lesson.exam;
-    const msg = exam ? (pct >= LevelExam.PASS ? `Passaste no exame ${qz.lesson.level}!` : `Ainda não: precisas de ${LevelExam.PASS}% para passar.`) : pct >= 90 ? "Excelente!" : pct >= 70 ? "Muito bem!" : pct >= 50 ? "Bom esforço!" : "Relê a explicação e tenta outra vez.";
-    const review = qz.wrong.length ? `<section class="panel"><h2>Para rever</h2>${qz.wrong.map(x =>
-      `<div class="ex">${this.sentence(x.q)}<br><b>${this.esc(x.answers[0])}</b>${x.why ? `<br><i>${this.esc(x.why)}</i>` : ""}</div>`).join("")}</section>` : "";
+    const msg = pct >= 90 ? "Excelente!" : pct >= 70 ? "Muito bem!" : pct >= 50 ? "Bom esforço!" : "Relê a explicação e tenta outra vez.";
+    const review = this.wrongList();
     return `<div><div class="eyebrow">${this.esc(qz.lesson.pt)}</div><h1>${msg}</h1></div>
       <div class="stats"><div class="stat"><b>${qz.score}/${qz.items.length}</b><span>certas</span></div><div class="stat"><b>${pct}%</b><span>acerto</span></div><div class="stat"><b>${this.progress.streak()}</b><span>dias seguidos</span></div></div>
       ${review}
@@ -86,7 +94,6 @@ class GrammarQuizView extends View {
   finish() {
     const l = this.quiz.lesson;
     if (l.daily) this.progress.addDaily(this.quiz.percent);
-    else if (l.exam) this.progress.addExam(l.level, this.quiz.percent);
     else if (l.review) this.progress.addReview(this.quiz.percent);
     else this.progress.addGrammar(l.id, this.quiz.percent);
     this.app.save();

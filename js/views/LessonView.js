@@ -23,6 +23,7 @@ class LessonView extends View {
     this.section = section || "palavras";
     this.showTranslation = false;
     this.wordIndex = 0; // palavra mostrada no separador Palavras
+    this.hidePt = false; // tradução tapada, para tentares lembrar-te
     this.wordList = false; // ver todas as palavras numa lista
     // respostas às perguntas do texto: índice da pergunta → índice da opção (guardadas, para voltares a vê-las)
     this.answers = { ...(this.progress.data.storyAns[theme.id] || {}) };
@@ -72,9 +73,9 @@ class LessonView extends View {
   wordEntry(w, i) {
     return `<article class="entry"><span class="num">${i + 1}</span><div class="body">
         <div class="hw"><h3>${this.esc(w.en)}</h3><span class="ipa">/${this.esc(w.ipa)}/</span><span class="pos">${this.esc(w.pos)}</span></div>
-        <div class="pt">${this.esc(w.pt)}</div>
+        ${View.reveal(`<div class="pt">${this.esc(w.pt)}</div>
         <div class="ex">${this.esc(w.exEn)}<br><i>${this.esc(w.exPt)}</i></div>
-        ${this.cambridgeLink(w)}
+        ${this.cambridgeLink(w)}`, this.hidePt)}
       </div></article>`;
   }
 
@@ -82,7 +83,7 @@ class LessonView extends View {
   wordsSection() {
     const words = this.theme.words, n = words.length;
     const intro = `<p class="muted" style="margin:0">Lê cada palavra em voz alta duas ou três vezes. A transcrição /…/ mostra como se diz. Para ouvir a pronúncia, abre o link do Cambridge.</p>`;
-    const toggle = `<div class="row"><button class="linkbtn" data-action="wordlist">${this.wordList ? "Ver uma palavra de cada vez" : "Ver todas em lista"}</button></div>`;
+    const toggle = `<div class="row"><button class="linkbtn" data-action="wordlist">${this.wordList ? "Ver uma palavra de cada vez" : "Ver todas em lista"}</button><button class="linkbtn" data-action="toggleHide">${this.hidePt ? "Mostrar as traduções" : "Tapar as traduções"}</button></div>`;
     if (this.wordList) return `${intro}${toggle}<div class="entries">${words.map((w, i) => this.wordEntry(w, i)).join("")}</div>`;
     const i = Math.min(this.wordIndex, n - 1);
     return `${intro}
@@ -206,6 +207,10 @@ class LessonView extends View {
         return true;
       case "wordlist":
         this.wordList = !this.wordList;
+        this.app.render();
+        return true;
+      case "toggleHide":
+        this.hidePt = !this.hidePt;
         this.app.render();
         return true;
       case "toggleTranslation":

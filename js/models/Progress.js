@@ -8,7 +8,7 @@ class Progress {
   static GOAL_MAX = 10;
 
   static blank() {
-    return { lessons: {}, words: {}, days: [], tests: [], rounds: [], grammar: {}, texts: {}, errs: { g: {}, r: {} }, goal: null, goalDate: null, counts: {}, done: {}, gsr: {}, exams: {}, badges: {}, reminder: null, diary: [], xp: 0, lvl: 1, mis: {}, claimed: {}, best: {}, cases: {}, stats: {}, adv: {}, deck: {}, res: {}, storyAns: {}, gameScope: "all", challengeBest: 0 };
+    return { lessons: {}, words: {}, days: [], tests: [], rounds: [], grammar: {}, texts: {}, errs: { g: {}, r: {} }, goal: null, goalDate: null, counts: {}, done: {}, gsr: {}, exams: {}, badges: {}, reminder: null, diary: [], xp: 0, lvl: 1, mis: {}, claimed: {}, best: {}, cases: {}, stats: {}, cal: {}, adv: {}, deck: {}, res: {}, storyAns: {}, gameScope: "all", challengeBest: 0, saved: {}, minis: {} };
   }
 
   constructor(data) {
@@ -34,8 +34,49 @@ class Progress {
       this.data.anagramBest = 0;
       this.data.anagramClockFixed = true;
     }
+    this.fillCalendar();
     this.purgeCounts();
     this.purgeRounds();
+  }
+
+  /* ----- calendário dos treinos: { "2026-11-22": XP desse dia (1 se não se sabe) }, guardado para sempre ----- */
+
+  static WEEK_DAYS = 3; // dias de treino para a semana contar
+
+  // Junta os treinos que já estavam guardados noutros sítios (contagens, testes, dias de meta e lições)
+  fillCalendar() {
+    const d = this.data, cal = d.cal = d.cal || {}, add = (day, xp = 1) => { if (day) cal[day] = Math.max(cal[day] || 0, xp, 1); };
+    d.days.forEach(day => add(day));
+    d.tests.forEach(t => add(t.date));
+    Object.values(d.lessons).forEach(l => add(l.studied));
+    Object.entries(d.counts).forEach(([day, n]) => { if (n) add(day); });
+    Object.entries(d.mis).forEach(([day, m]) => { if (m.xp) add(day, m.xp); });
+  }
+
+  markTrained() {
+    const t = DateUtils.today();
+    this.data.cal[t] = Math.max(1, this.data.mis[t]?.xp || 0);
+  }
+
+  trained(day) {
+    return !!this.data.cal[day];
+  }
+
+  // Semanas seguidas (de segunda a domingo) com 3 dias de treino ou mais. A semana atual só conta quando lá chega,
+  // mas enquanto não acaba não estraga a sequência
+  weekStreak() {
+    const monday = day => { const [y, m, d] = day.split("-").map(Number); return DateUtils.addDays(day, -((new Date(y, m - 1, d).getDay() + 6) % 7)); };
+    const per = {};
+    Object.keys(this.data.cal).forEach(day => { const w = monday(day); per[w] = (per[w] || 0) + 1; });
+    const ok = w => (per[w] || 0) >= Progress.WEEK_DAYS, current = monday(DateUtils.today());
+    let streak = 0, best = 0, run = 0, prev = null;
+    for (let w = ok(current) ? current : DateUtils.addDays(current, -7); ok(w); w = DateUtils.addDays(w, -7)) streak++;
+    Object.keys(per).filter(ok).sort().forEach(w => {
+      run = prev && DateUtils.addDays(prev, 7) === w ? run + 1 : 1;
+      best = Math.max(best, run);
+      prev = w;
+    });
+    return { streak, best, now: per[current] || 0 };
   }
 
   get wordCount() {
@@ -173,6 +214,8 @@ class Progress {
     if (done.includes(id)) return false;
     done.push(id);
     this.data.counts[t] = (this.data.counts[t] || 0) + 1;
+    this.markTrained();
+    this.rescue();
     if (this.goalMet) this.markActive();
     return true;
   }
@@ -190,11 +233,37 @@ class Progress {
     if (!this.data.days.includes(t)) this.data.days.push(t);
   }
 
+  /* ----- recuperar um dia falhado: se só falhaste ontem, 5 exercícios hoje salvam a sequência ----- */
+
+  static RESCUE = 5;
+
+  // Dias que contam para a sequência: os de meta cumprida e os recuperados (guardados à parte, em data.saved)
+  get keptDays() {
+    return new Set([...this.data.days, ...Object.keys(this.data.saved)]);
+  }
+
+  // Sequência que se pode salvar hoje: { day: ontem, n: dias } ou null. Dois dias falhados seguidos já não se recuperam
+  get rescuable() {
+    const day = DateUtils.addDays(DateUtils.today(), -1), before = DateUtils.addDays(day, -1);
+    if (this.keptDays.has(day) || !this.data.days.includes(before)) return null;
+    return { day, n: this.streakUntil(before) };
+  }
+
+  rescue() {
+    const r = this.rescuable;
+    if (!r || this.todayCount < Progress.RESCUE) return;
+    this.data.saved[r.day] = DateUtils.today();
+    this.rescued = true; // para o aviso no ecrã; não é guardado
+  }
+
   // Dias seguidos até hoje (ou até ontem, se hoje ainda não estudou)
   streak() {
-    const days = new Set(this.data.days);
-    let d = DateUtils.today();
-    if (!days.has(d)) d = DateUtils.addDays(d, -1);
+    const t = DateUtils.today();
+    return this.streakUntil(this.keptDays.has(t) ? t : DateUtils.addDays(t, -1));
+  }
+
+  streakUntil(d) {
+    const days = this.keptDays;
     let n = 0;
     while (days.has(d)) {
       n++;
@@ -205,7 +274,7 @@ class Progress {
 
   // Maior sequência de dias seguidos de sempre
   longestStreak() {
-    const days = [...new Set(this.data.days)].sort();
+    const days = [...this.keptDays].sort();
     let best = 0, run = 0, prev = null;
     days.forEach(d => {
       run = prev && DateUtils.addDays(prev, 1) === d ? run + 1 : 1;
@@ -220,6 +289,14 @@ class Progress {
     this.exerciseDone(`exam:${level}`);
     this.addXp(!this.examPassed(level) && percent >= LevelExam.PASS ? 30 : 3);
     this.data.exams[level] = Math.max(percent, this.data.exams[level] || 0);
+  }
+
+  // Mini-boss (5 lições): melhor resultado (%)
+  addMini(id, percent) {
+    this.exerciseDone(`mini:${id}`);
+    const best = this.data.minis[id] || 0;
+    this.addXp(best < LevelExam.PASS && percent >= LevelExam.PASS ? MiniExam.XP : 3);
+    this.data.minis[id] = Math.max(percent, best);
   }
 
   examPassed(level) {
@@ -316,10 +393,12 @@ class Progress {
   // counts: id do exercício que conta para a meta diária (só os 8 exercícios das lições e as perguntas dos textos)
   // Devolve true se o exercício é novo hoje; só esses dão XP e contam para as missões
   addTest(score, total, practice, counts = null, log = null) {
+    this.ended = { kind: "test", text: `${score} de ${total} certas` };
     const fresh = counts ? this.exerciseDone(counts) : true;
     if (counts && total) this.data.res[counts] = { score, total, log };
     if (counts && total) this.data.best[counts] = Math.max(Math.round(score / total * 100), this.data.best[counts] || 0);
     this.data.tests.push({ date: DateUtils.today(), score, total, practice });
+    this.markTrained();
     if (fresh) {
       // Testar o que estava em atraso vale o dobro de um treino livre; 100% dá bónus
       this.addXp(score * (practice ? 1 : 2) + (total >= 5 && score === total ? 3 : 0));
@@ -401,11 +480,16 @@ class Progress {
     if (n <= 0) return;
     this.data.xp = this.xp + n;
     this.bump("xp", n);
+    this.markTrained();
   }
 
-  // Jogos pequenos (forca, memória, frases): contam para as missões
+  // Último exercício que chegou ao fim ({ kind, text }); serve à Viagem do dia e não é guardado
+  ended = null;
+
+  // Jogos pequenos (frases, ditado, duelo): contam para as missões
   // id: o jogo, que conta para a meta diária (uma vez por dia)
   addGame(xp, id = null) {
+    this.ended = { kind: /^story:/.test(id) ? "talk" : "game", text: xp ? `+${xp} XP` : "Feito" };
     this.addXp(xp);
     this.bump("games");
     if (id) this.exerciseDone(`game:${id}`);
@@ -413,6 +497,7 @@ class Progress {
 
   // Conversa ou história acabada: 2 XP por resposta certa (+5 se acertaste tudo); só dá XP uma vez por dia e por cenário
   addAdventure(id, score, total) {
+    this.ended = { kind: "talk", text: `${score} de ${total} certas` };
     const pct = total ? Math.round(score / total * 100) : 0;
     const r = this.data.adv[id] = this.data.adv[id] || { best: 0, plays: 0, day: null };
     r.best = Math.max(r.best, pct);
@@ -476,6 +561,7 @@ class Progress {
 
   // Desafio de 60 segundos (palavras ou verbos): devolve o XP ganho
   addChallenge(correct, bestKey = "challengeBest") {
+    this.ended = { kind: "game", text: `${correct} certa${correct === 1 ? "" : "s"}` };
     const xp = correct;
     this.addXp(xp);
     this.bump("timed");

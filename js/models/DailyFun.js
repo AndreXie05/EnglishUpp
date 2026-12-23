@@ -113,7 +113,8 @@ class DailyFun {
     const studied = app.dict.themes.filter(t => app.progress.lesson(t.id));
     const base = studied.length >= 2 ? studied : app.dict.themes.filter(t => t.level === "A1");
     const themes = base.filter(t => DailyFun.core(t).length >= 4);
-    const [a, b] = DailyFun.shuffle(themes, rnd);
+    const order = DailyFun.shuffle(themes, rnd), a = order[0];
+    const b = order.slice(1).find(t => ThemesView.icon(t) !== ThemesView.icon(a)) || order[1];
     // O grupo é da mesma classe de palavra (como as cores, todas adjetivos) e o intruso vem de outro tema
     const coreA = DailyFun.core(a), pos = coreA[0].pos;
     const group = DailyFun.shuffle(coreA.filter(w => w.pos === pos), rnd).slice(0, size - 1);

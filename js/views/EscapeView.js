@@ -44,8 +44,10 @@ class EscapeView extends View {
     const w = this.words[this.next++ % this.words.length];
     // outras palavras da sala para as opções erradas (sem traduções ou palavras repetidas)
     const others = (n, field) => {
-      const seen = new Set([w[field]]);
-      return Utils.shuffle(this.words.filter(x => x !== w)).filter(x => !seen.has(x[field]) && seen.add(x[field])).slice(0, n);
+      const out = [], same = (a, b) => a[field] === b[field] || Quiz.similarPt(a.pt, b.pt) || Quiz.synonymsOf(a.en).includes(b.en.toLowerCase());
+      const list = Utils.shuffle(this.words.filter(x => x !== w)).sort((a, b) => (b.pos === w.pos) - (a.pos === w.pos));
+      for (const x of list) if (out.length < n && !same(x, w) && !out.some(o => same(o, x))) out.push(x);
+      return out;
     };
     this.q = { type, w, answered: null, given: "" };
     if (type === "pron") {

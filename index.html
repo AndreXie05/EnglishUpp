@@ -1,20 +1,23 @@
 <!doctype html>
-<html lang="pt-PT">
+<html lang="pt-PT" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>EnglishUpp</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Charis+SIL:ital,wght@0,400;0,700;1,400&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Cabin:wght@500;600;700&family=Doto:wght@800;900&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Charis+SIL:ital,wght@0,400;0,700;1,400&display=swap">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/metro.css">
+  <link rel="stylesheet" href="css/skins.css">
 </head>
 <body>
   <header>
     <div class="wrap">
       <div class="top">
-        <div class="brand"><span class="logo" aria-hidden="true">🇬🇧</span><span class="bname"><span>English</span>Up</span><em class="tag">aprende inglês todos os dias</em></div>
+        <div class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 34V20L20 8l12 12v14" fill="none" stroke="#FFB627" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><circle cx="20" cy="8" r="5.5" fill="#fff" stroke="#14161F" stroke-width="3"/></svg><span class="bname">EnglishUpp</span></div>
         <button class="topinfo" id="topinfo" data-action="nav" data-v="progresso" aria-label="O teu progresso"></button>
+        <button class="skinbtn" type="button" data-action="skin"><i aria-hidden="true"></i>Estilo</button>
       </div>
       <nav id="nav"></nav>
     </div>
@@ -69,7 +72,6 @@
   <script src="js/data/phrases/wordIpa.js"></script>
   <script src="js/data/games/adventures.js"></script>
   <script src="js/data/texts/clozetexts.js"></script>
-  <script src="js/data/games/emojis.js"></script>
   <script src="js/data/games/crossclues.js"></script>
   <script src="js/data/games/fixes.js"></script>
   <script src="js/data/grammar/verbs.js"></script>
@@ -93,9 +95,11 @@
   <script src="js/models/PracticalText.js"></script>
   <script src="js/models/ErrorReview.js"></script>
   <script src="js/models/LevelExam.js"></script>
+  <script src="js/models/MiniExam.js"></script>
   <script src="js/models/Achievements.js"></script>
   <script src="js/models/Rank.js"></script>
   <script src="js/models/DailyFun.js"></script>
+  <script src="js/models/DailyTrip.js"></script>
   <script src="js/models/WeakSpots.js"></script>
   <script src="js/models/Reminder.js"></script>
   <script src="js/models/VerbQuiz.js"></script>
@@ -104,6 +108,12 @@
   <script src="js/ui/Toast.js"></script>
   <script src="js/ui/NavBar.js"></script>
   <script src="js/ui/DictDrawer.js"></script>
+  <script src="js/ui/Skin.js"></script>
+  <script src="js/ui/Fx.js"></script>
+  <script src="js/ui/MetroMap.js"></script>
+  <script src="js/ui/GameArt.js"></script>
+  <script src="js/ui/BossArt.js"></script>
+  <script src="js/ui/Calendar.js"></script>
   <script src="js/ui/Sentence.js"></script>
   <script src="js/views/View.js"></script>
   <script src="js/views/HomeView.js"></script>
@@ -118,29 +128,27 @@
   <script src="js/views/MysteryView.js"></script>
   <script src="js/views/PrepositionView.js"></script>
   <script src="js/views/AnagramView.js"></script>
-  <script src="js/views/BingoView.js"></script>
   <script src="js/views/CrosswordView.js"></script>
-  <script src="js/views/EmojiView.js"></script>
   <script src="js/views/DuelView.js"></script>
-  <script src="js/views/BombView.js"></script>
-  <script src="js/views/TowerView.js"></script>
-  <script src="js/views/ChainView.js"></script>
   <script src="js/views/FixView.js"></script>
   <script src="js/views/DictationView.js"></script>
   <script src="js/views/EscapeView.js"></script>
   <script src="js/views/StoryView.js"></script>
+  <script src="js/views/RunView.js"></script>
   <script src="js/views/GameView.js"></script>
   <script src="js/views/ChallengeView.js"></script>
   <script src="js/views/VerbChallengeView.js"></script>
-  <script src="js/views/HangmanView.js"></script>
   <script src="js/views/ScrambleView.js"></script>
   <script src="js/views/GrammarView.js"></script>
   <script src="js/views/GrammarQuizView.js"></script>
+  <script src="js/views/BossView.js"></script>
   <script src="js/views/VerbsView.js"></script>
   <script src="js/views/DictionaryView.js"></script>
   <script src="js/views/TranslationView.js"></script>
   <script src="js/views/ProgressView.js"></script>
+  <script src="js/views/TripView.js"></script>
   <script src="js/App.js"></script>
+  <script src="progresso-recuperado.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

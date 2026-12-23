@@ -29,7 +29,7 @@ class PhrasesView extends View {
 
   // Os dois modos, no mesmo estilo do seletor das partes da Gramática (mosaicos a ocupar a largura toda)
   modeSwitch() {
-    const modes = [["situations", "💬", "Por situação", `${PHRASES.length} situações`, "#8E4EC6"], ["loose", "🎲", "Frases soltas", `${PhrasesView.loose().length} frases`, "#F5A524"]];
+    const modes = [["situations", "💬", "Por situação", `${PHRASES.length} situações`, "#B27BEB"], ["loose", "🎲", "Frases soltas", `${PhrasesView.loose().length} frases`, "#FFB627"]];
     return `<div class="gsecs two" role="group" aria-label="Tipo de frases">${modes.map(([k, icon, name, sub, color]) =>
       `<button class="gsec" style="--sc:${color}" data-action="pmode" data-v="${k}" aria-pressed="${this.mode === k}">
         <span class="gsicon" aria-hidden="true">${icon}</span><span class="gstext"><b>${name}</b><small>${sub}</small></span></button>`).join("")}</div>`;
@@ -44,33 +44,21 @@ class PhrasesView extends View {
       <div class="tabs lvtabs" role="group" aria-label="Nível"><button data-action="plevel" data-v="" aria-pressed="${!this.level}">Todas</button>${levels.map(l =>
         `<button data-action="plevel" data-v="${l}" aria-pressed="${this.level === l}">${l}</button>`).join("")}</div>
       ${this.open ? this.openPanel(PHRASES.find(p => p.id === this.open)) : ""}
-      <div class="themes">${list.map(p => this.card(p)).join("")}</div>`;
+      <div class="scgrid">${list.map(p => this.card(p)).join("")}</div>`;
   }
 
-  static ICONS = { airport: "✈️", hotel: "🏨", restaurant: "🍽️", doctor: "🩺", shopping: "🛍️", directions: "🧭", phone: "📞", interview: "💼", meeting: "📊", friends: "🧑‍🤝‍🧑", transport: "🚌", bank: "🏦", introductions: "👋", weather: "⛅", post: "📮", cafe: "☕",
-    greetings: "🙋", polite: "🙏", understand: "🤔", family: "👨‍👩‍👧", feelings: "😊", routine: "⏰", likes: "❤️", time: "🕒", athome: "🏠",
-    supermarket: "🛒", clothes: "👕", taxi: "🚕", train: "🚆", cinema: "🎬", pharmacy: "💊", invitations: "🎉", past: "⏪", future: "⏩",
-    homeproblems: "🔧", phonetech: "📱", holiday: "🏖️", hobbies: "⚽", workday: "💻", school: "🎓", opinions: "💭", agree: "🤝",
-    complaints: "😠", advice: "💡", renting: "🔑", emergency: "🚨", health: "🏃", travelissues: "🧳", emailwork: "✉️", newsworld: "📰",
-    negotiate: "💶", presenting: "🎤", debate: "⚖️", idioms: "🗣️", phrasal: "🔀", formal: "🎩", soften: "🕊️", connect: "🔗", idioms2: "🧠" };
-
-  // Cartão de uma situação, no estilo das lições: faixa com o ícone, título e a primeira frase como amostra
+  // Cartão de uma situação: o desenho, a primeira frase num balão e o título
   card(p) {
-    const open = this.open === p.id, color = ThemesView.LEVEL_COLORS[p.level] || "var(--accent)";
-    return `<button class="lcard ${open ? "next" : "new"}" style="--lc:${color}" data-action="ptoggle" data-v="${p.id}" aria-pressed="${open}">
-      <span class="lc-top"><span class="lc-icon" aria-hidden="true">${PhrasesView.ICONS[p.id] || "💬"}</span>
-        <span class="lc-num">Situação · ${p.level}</span><span class="lc-badge">${open ? "Aberta" : `${p.lines.length} frases`}</span></span>
-      <span class="lc-body"><span class="lc-title">${this.esc(p.pt)}</span>
-        <span class="lc-sub lc-quote">“${this.esc(p.lines[0][0])}”</span></span>
-      <span class="lc-foot"><span class="lc-meta">${open ? "Fechar ▲" : "Ver frases ▼"}</span></span></button>`;
+    const open = this.open === p.id;
+    return View.sceneCard({ art: GameArt.phrase(p.id), color: ThemesView.LEVEL_COLORS[p.level], action: "ptoggle", value: p.id, level: p.level, title: p.pt,
+      text: open ? "Aberta em cima" : `${p.lines.length} frases com pronúncia e tradução`, quote: p.lines[0][0], state: open ? "Aberta" : "", pressed: open });
   }
 
   // Frases da situação aberta, por cima da grelha
   openPanel(p) {
     const color = ThemesView.LEVEL_COLORS[p.level] || "var(--accent)";
-    return `<section class="panel openphr" style="--lc:${color}"><div class="row" style="justify-content:space-between"><div><span class="eyebrow tnum">${p.level}</span><h2>${PhrasesView.ICONS[p.id] || "💬"} ${this.esc(p.pt)}</h2></div>
-      <button class="btn ghost small" data-action="ptoggle" data-v="${p.id}">Fechar</button></div>
-      ${p.lines.map(([en, pt]) => this.line(en, pt)).join("")}
+    return `<section class="panel openphr" id="openphr" style="--lc:${color}"><div class="scenehead">${GameArt.svg(GameArt.phrase(p.id))}<div class="shbar"><h2>${this.esc(p.pt)}</h2><span class="sclevel">${p.level}</span><button class="btn ghost small" data-action="ptoggle" data-v="${p.id}">Fechar</button></div></div>
+      <div class="phrgrid">${p.lines.map(([en, pt]) => this.line(en, pt)).join("")}</div>
       <div class="row"><button class="btn" data-action="ptrain" data-v="${p.id}">Treinar estas frases</button></div></section>`;
   }
 
@@ -142,7 +130,12 @@ class PhrasesView extends View {
         else { this.pos = pos; this.reveal = false; this.wordInfo = null; }
         break;
       }
-      case "ptoggle": this.open = this.open === value ? null : value; break;
+      case "ptoggle":
+        this.open = this.open === value ? null : value;
+        this.app.render();
+        // As frases abrem por cima dos cartões: leva até lá
+        if (this.open) document.getElementById("openphr").scrollIntoView({ block: "start", behavior: Fx.motion ? "smooth" : "auto" });
+        return true;
       case "ptrain":
         this.app.show(new GrammarQuizView(this.app, new GrammarQuiz(this.lesson(PHRASES.find(p => p.id === value)))));
         return true;

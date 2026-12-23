@@ -14,12 +14,22 @@ class ThemesView extends View {
 
   render() {
     const level = this.currentLevel;
-    return `<div><div class="eyebrow">${this.dict.themes.length} lições · ${this.dict.allWords.length} palavras</div><h1>Temas</h1></div>
+    return `<div><div class="eyebrow">${this.dict.themes.length} lições · ${this.dict.allWords.length} palavras</div><h1>Mapa</h1></div>
+      <div id="metro">${(this.map = new MetroMap(this.app, { level: this.level, onLevel: l => this.setLevel(l) })).render()}</div>
+      <h2>Lista de lições</h2>
       <div class="tabs lvtabs" role="group" aria-label="Nível">${ProgressView.LEVELS.map(([code]) => {
         const n = this.dict.themes.filter(t => t.level === code).length;
         return `<button data-action="level" data-v="${code}" aria-pressed="${code === level}">${code}<span class="tabcount">${n ? n : "em breve"}</span></button>`;
       }).join("")}</div>
-      ${this.levelBody(level)}`;
+      <div id="lvbody" class="lvbody">${this.levelBody(level)}</div>`;
+  }
+
+  // Muda só a lista (o mapa fica onde está)
+  setLevel(level) {
+    this.level = level;
+    document.getElementById("lvbody").innerHTML = this.levelBody(level);
+    document.querySelectorAll(".lvtabs [data-action=level]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === level));
+    this.watchCards();
   }
 
   levelBody(level) {
@@ -38,7 +48,7 @@ class ThemesView extends View {
   }
 
   // Cor de cada nível (sem verde, amarelo nem vermelho, que ficam para o resultado dos exercícios)
-  static LEVEL_COLORS = { A1: "#2F6FED", A2: "#0EA5C6", B1: "#8E4EC6", B2: "#D6409F", C1: "#5B5BD6", C2: "#C2410C" };
+  static LEVEL_COLORS = { A1: "#4C93FF", A2: "#27BEE0", B1: "#B27BEB", B2: "#F062B0", C1: "#8C8DF5", C2: "#F27A3F" };
 
   // Ícone do tema: procura palavras-chave no nome em inglês (a primeira regra que bater ganha)
   static ICONS = [
@@ -69,6 +79,11 @@ class ThemesView extends View {
   }
 
   afterRender() {
+    this.map.mount(document.querySelector("#metro .metro"));
+    this.watchCards();
+  }
+
+  watchCards() {
     document.querySelectorAll(".lcard[data-action=open]").forEach(card => {
       const t = this.dict.theme(card.dataset.v), box = card.querySelector(".lp-word");
       if (!t || !box) return;
@@ -100,20 +115,20 @@ class ThemesView extends View {
     // A barra enche da esquerda para a direita (quantas partes estão feitas, seja qual for a ordem em que as fizeste)
     const segs = parts.map((_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("");
     return `<button class="lcard ${state}" style="--lc:${ThemesView.LEVEL_COLORS[t.level] || "var(--accent)"}" data-action="open" data-v="${t.id}">
-      <span class="lc-top"><span class="lc-icon" aria-hidden="true">${ThemesView.icon(t)}</span>
+      <span class="lc-top"><span class="lc-stop" aria-hidden="true"></span>
         <span class="lc-num">Lição ${t.number}</span><span class="lc-badge">${badge}</span></span>
       <span class="lc-body"><span class="lc-title">${this.esc(t.pt)}</span>
         <span class="lc-sub">${this.esc(t.en)} · ${t.size} palavras</span></span>
       <span class="lc-foot"><span class="lc-parts" role="img" aria-label="${n} de ${parts.length} partes feitas">${segs}</span>
         <span class="lc-meta">${n}/${parts.length}${score == null ? "" : ` <span class="schip ${band}">${score}%</span>`}</span></span>
-      <span class="lc-peek" aria-hidden="true"><span class="lp-head">👀 ${this.esc(t.pt)}</span><span class="lp-word">${this.peekWord(t, 0)}</span>
+      <span class="lc-peek" aria-hidden="true"><span class="lp-head">${this.esc(t.pt)}</span><span class="lp-word">${this.peekWord(t, 0)}</span>
         <span class="lp-more">${t.size} palavras · clica para abrir</span></span></button>`;
   }
 
   onAction(action, value) {
     if (action !== "level") return false;
-    this.level = value;
-    this.app.render();
+    this.setLevel(value);
+    this.map.select(this.map.firstOf(value));
     return true;
   }
 }

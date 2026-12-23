@@ -1,0 +1,70 @@
+/* Estilos claros (crianças e adultos): trocam as variáveis do tema "metro à noite". O de jovens é o de metro.css */
+:root[data-skin="criancas"]{
+  --bg:#DDF1FF; --paper:#FFFFFF; --card:#FFFFFF; --raise:#E4F1FC; --hover:#CFE6FA; --line:#B4D3EC;
+  --ink:#1B2B52; --muted:#4C5F88; --accent:#1C5FD0; --accent-ink:#FFFFFF; --amber:#FFC629; --amber-hover:#FFD353; --amber-ink:#3A2700;
+  --hi:#FFE889; --hi-ink:#3A2700; --good:#147A48; --good-bg:#D5F5E3; --warn:#8A5A00; --warn-bg:#FFF0C2; --bad:#C02B3A; --bad-bg:#FFE0E2;
+  --display:"Baloo 2","Cabin",system-ui,sans-serif; --led:"Baloo 2","Cabin",sans-serif; --rail:216px;
+  --board:#1F4FA8; --board-edge:#FFC629; --board-line:#3B6BC4; --board-ink:#FFFFFF; --board-sub:#D5E4FF; --board-hover:#2C60C0; --board-hot:#FFD95A;
+  --run:#7A3FD1; --run2:#5C2BA8;
+}
+:root[data-skin="adultos"]{
+  --bg:#F3F4F6; --paper:#FFFFFF; --card:#FFFFFF; --raise:#E9ECF1; --hover:#DCE1E9; --line:#C6CDD8;
+  --ink:#1A2233; --muted:#536079; --accent:#1F4E9E; --accent-ink:#FFFFFF; --amber:#1F4E9E; --amber-hover:#2A60BB; --amber-ink:#FFFFFF;
+  --hi:#E3ECFA; --hi-ink:#1A2233; --good:#1B6E45; --good-bg:#DDF0E5; --warn:#7D5600; --warn-bg:#FBF0D2; --bad:#AE2F36; --bad-bg:#F9E1E2;
+  --display:"Cabin","Segoe UI",system-ui,sans-serif; --led:"Cabin","Segoe UI",sans-serif; --rail:216px;
+  --board:#FFFFFF; --board-edge:#FFFFFF; --board-line:#E3E7ED; --board-ink:#1A2233; --board-sub:#536079; --board-hover:#F0F3F7; --board-hot:#1F4E9E;
+  --run:#22304D; --run2:#17213A;
+}
+/* As cores dos níveis são vivas: como texto sobre branco, escurecem */
+:root[data-theme="light"] :is(.exitem strong,.dhead h3,.vchead b,.grule b,.vbform b,.vthead b,.vtrule,.hpgo,.lp-head,.lp-word b,.gt-play,.tcbig,.thero .tbig,.vhero h1,.exscore,.plnum){filter:brightness(.62) saturate(1.2)}
+:root[data-theme="light"] .topinfo .ti.lit{background:var(--amber);color:var(--amber-ink)}
+:root[data-theme="light"] :is(.xpfx){text-shadow:0 0 8px #fff,0 0 3px #fff}
+:root[data-theme="light"] .streakfx{color:#fff}
+
+/* As que têm fundo próprio escurecem só a letra */
+:root[data-theme="light"] .vforms span{color:color-mix(in srgb,var(--fc,#1FBFAA) 55%,#000)}
+:root[data-theme="light"] .vtype{color:color-mix(in srgb,var(--vc) 55%,#000)}
+:root[data-theme="light"] :is(.dpos,.lsc-reveal,.stchap:not(.read) .stnum){color:color-mix(in srgb,var(--lc) 55%,#000)}
+:root[data-theme="light"] .egroup:not([aria-pressed="true"]) .egn{color:color-mix(in srgb,var(--tc,#E5484D) 60%,#000)}
+main>.bar,main>.energy{--raise:var(--line)}
+
+/* Crianças: cantos redondos, botões com relevo e letras maiores */
+:root[data-skin="criancas"] body{font-size:18px}
+:root[data-skin="criancas"] :is(h1,h2,h3){font-weight:800;line-height:1.15}
+:root[data-skin="criancas"] :is(main .panel,.board,.runbanner,.tripcard,.metro,.lcard,.gtile,.scard,.scenehead,.arena,.hq,.perk,.entry,.exitem,.theme,.mcard,.tunnel){border-radius:24px!important}
+:root[data-skin="criancas"] :is(.opt,.gsec,.lvtabs button,.hhlevel,.energy,.stat){border-radius:16px}
+:root[data-skin="criancas"] .btn{border-radius:16px;box-shadow:0 5px 0 color-mix(in srgb,var(--amber) 70%,#6B3A00)}
+:root[data-skin="criancas"] .btn.ghost{box-shadow:0 5px 0 var(--line);background:var(--card)}
+:root[data-skin="criancas"] .btn:not(:disabled):active{transform:translateY(4px);box-shadow:0 1px 0 color-mix(in srgb,var(--amber) 70%,#6B3A00)}
+:root[data-skin="criancas"] .opt:not(.ok):not(.no):not(.sel):not(:disabled){box-shadow:0 4px 0 var(--line)}
+:root[data-skin="criancas"] .gt-icon{border-radius:20px;transition:transform .2s}
+:root[data-skin="criancas"] .gtile:hover .gt-icon{transform:rotate(-8deg) scale(1.12)}
+:root[data-skin="criancas"] nav button[aria-current="page"] .navicon{transform:scale(1.12)}
+
+/* Adultos: cantos discretos e sem partículas nem piscar */
+:root[data-skin="adultos"] :is(main .panel,.runbanner,.tripcard,.metro,.lcard,.gtile,.scard,.scenehead,.arena,.hq,.perk,.entry,.mcard,.tunnel,.board){border-radius:6px!important}
+:root[data-skin="adultos"] :is(.opt,.btn,.gsec,.lvtabs button,.gt-icon,.exitem,.theme,.toast){border-radius:5px!important}
+:root[data-skin="adultos"] :is(.lcard,.gtile,.perk,.scard):hover{transform:none}
+:root[data-skin="adultos"] :is(.spark,.streakfx>i){display:none}
+:root[data-skin="adultos"] :is(.brow,.brow.now .bst,.mping,.tunnel .train){animation:none}
+:root[data-skin="adultos"] .runbanner .btn{background:#fff;color:#1A2233}
+:root[data-skin="adultos"] .rbtrack{border-top-color:#8FA6CF}
+
+/* Janela de escolha */
+.skinbtn{display:flex;align-items:center;gap:8px;border:0;border-radius:8px;padding:7px 12px;background:var(--raise);color:var(--ink);font-weight:600;font-size:.88rem}
+.skinbtn:hover{background:var(--hover)}
+.skinbtn i{width:14px;height:14px;border-radius:50%;background:conic-gradient(#FFC629 33%,#4C93FF 0 66%,#F062B0 0)}
+.skinbox{width:min(720px,calc(100vw - 24px));padding:26px;border:0;border-radius:16px;background:var(--card);color:var(--ink)}
+.skinbox::backdrop{background:rgba(8,10,18,.45)}
+.skins{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 0}
+.skin{display:flex;flex-direction:column;gap:4px;padding:10px 10px 14px;border:3px solid var(--line);border-radius:12px;background:none;text-align:left;color:var(--ink)}
+.skin:hover{border-color:var(--muted)}
+.skin[aria-pressed="true"]{border-color:var(--accent)}
+.skin b{font:700 1.15rem var(--display);margin-top:6px}
+.skin>span:last-child{font-size:.88rem;color:var(--muted)}
+.skprev{display:grid;grid-template-columns:1fr 1fr;gap:7px;height:92px;padding:10px;border-radius:7px}
+.skprev i:first-child{grid-column:1/-1}
+.sk-criancas .skprev{background:#DDF1FF}.sk-criancas i{border-radius:12px;background:#fff}.sk-criancas i:first-child{background:#7A3FD1}.sk-criancas i:last-child{background:#FFC629}
+.sk-jovens .skprev{background:#14161F}.sk-jovens i{border-radius:6px;background:#2A2F40}.sk-jovens i:first-child{background:#23408F}.sk-jovens i:last-child{background:#FFB627}
+.sk-adultos .skprev{background:#E4E7EC}.sk-adultos i{border-radius:2px;background:#fff}.sk-adultos i:first-child{background:#22304D}.sk-adultos i:last-child{background:#1F4E9E}
+@media (max-width:560px){.skins{grid-template-columns:1fr}.skin{display:grid;grid-template-columns:96px 1fr;column-gap:12px;padding:10px}.skprev{grid-row:1/3;height:64px;padding:7px}.skin b{margin:0;align-self:end}}

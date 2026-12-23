@@ -72,17 +72,14 @@ class StoryView extends View {
     const cards = STORY.map(city => {
       const done = city.chapters.filter(c => StoryView.read(this.app, c.id)).length;
       const soon = !city.chapters.length;
-      return `<button class="theme tcard storycity ${soon ? "soon" : ""}" style="--lc:${StoryView.levelColor(city.level)}" data-action="stcity" data-v="${city.id}" ${soon ? "disabled" : ""}>
-        <div class="row" style="justify-content:space-between;width:100%"><span class="ticon" aria-hidden="true">${city.flag}</span>
-          <span class="pill ${done === city.chapters.length && !soon ? "done" : ""}">${soon ? "Em breve" : `${done}/${city.chapters.length} capítulos`}</span></div>
-        <span class="eyebrow tnum">${city.level}</span><span class="t">${this.esc(city.city)}</span>
-        <span class="muted" style="font-size:.9rem">${this.esc(city.about)}</span></button>`;
+      return View.sceneCard({ art: city.id, color: StoryView.levelColor(city.level), action: "stcity", value: city.id, level: city.level, title: city.city, text: city.about,
+        state: soon ? "Em breve" : `${done}/${city.chapters.length} capítulos`, fresh: !done, off: soon });
     }).join("");
     return `<div class="row" style="justify-content:space-between"><span class="eyebrow">Modo história</span><button class="linkbtn" data-action="nav" data-v="jogo">← Voltar ao Jogo</button></div>
       <h1>A viagem do Leo 🗺️</h1>
       <section class="panel lead hero"><span class="heroicon" aria-hidden="true">🧳</span>
         <p style="margin:0">O Leo é do Porto e parte à aventura pelo mundo de língua inglesa. Cada cidade é um nível. O primeiro capítulo de cada cidade está aberto; os outros abrem à medida que acabas lições desse nível.</p></section>
-      <div class="themes">${cards}</div>`;
+      <div class="scgrid">${cards}</div>`;
   }
 
   // Os capítulos de uma cidade, num caminho
@@ -98,7 +95,7 @@ class StoryView extends View {
           <span class="muted">${read ? "Lido" : open ? "Por ler" : `Acaba mais ${left} liç${left === 1 ? "ão" : "ões"} de ${city.level} para abrir`}</span></span></button>`;
     }).join("");
     return `<div class="row" style="justify-content:space-between"><span class="eyebrow">${city.flag} ${city.level}</span><button class="linkbtn" data-action="stmap">← Todas as cidades</button></div>
-      <h1>${this.esc(city.city)}</h1>
+      <div class="scenehead">${GameArt.svg(city.id)}<div class="shbar"><h1>${this.esc(city.city)}</h1></div></div>
       <p class="muted" style="margin:0">${this.esc(city.about)}</p>
       <div class="stpath" style="--lc:${StoryView.levelColor(city.level)}">${steps}</div>`;
   }

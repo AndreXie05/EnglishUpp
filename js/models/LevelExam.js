@@ -1,12 +1,17 @@
 // Exame final de um nível: pronúncia, significado, escrita, frases com espaço, gramática e perguntas sobre textos.
-// Devolve uma "lição virtual" que o GrammarQuizView sabe fazer (as perguntas ficam pela ordem das secções).
+// Devolve uma "lição virtual" com as perguntas pela ordem das rondas; o combate é no BossView.
 class LevelExam {
   static PASS = 70;
   static READY = 0.8; // fração das lições do nível que é preciso ter feito
-  static COUNTS = { pron: 10, mean: 10, write: 8, fill: 6, grammar: 12, storyQs: 6, stories: 2 };
+  static COUNTS = { pron: 8, mean: 8, write: 12, fill: 8, grammar: 12, storyQs: 4, stories: 2 };
+  // Rondas, pela ordem: [id, nome, o que se faz]
+  static PARTS = [
+    ["pron", "Pronúncia", "Escolher como se diz a palavra"], ["mean", "Significado", "Escolher a tradução certa entre parecidas"], ["write", "Escrita", "Escrever a palavra em inglês, sem opções"],
+    ["fill", "Frases", "Escrever a palavra que falta"], ["grammar", "Gramática", "As regras do nível"], ["read", "Leitura", "Perguntas sobre três textos"],
+  ];
 
   constructor(level, { dict, progress, grammar, texts }) {
-    Object.assign(this, { level, dict, progress, grammar, texts });
+    Object.assign(this, { id: level, level, dict, progress, grammar, texts });
     this.themes = dict.themes.filter(t => t.level === level);
   }
 
@@ -14,8 +19,27 @@ class LevelExam {
     return this.themes.filter(t => this.progress.lesson(t.id)).length;
   }
 
+  // Lições feitas que é preciso ter para o exame abrir
+  get required() {
+    return Math.ceil(this.themes.length * LevelExam.READY);
+  }
+
   get ready() {
-    return this.themes.length > 0 && this.lessonsDone >= Math.ceil(this.themes.length * LevelExam.READY);
+    return this.themes.length > 0 && this.lessonsDone >= this.required;
+  }
+
+  /* ----- o que muda entre o exame final e os mini-bosses (MiniExam) ----- */
+
+  get counts() { return LevelExam.COUNTS; }
+  get parts() { return LevelExam.PARTS.filter(([id]) => this.counts[id === "read" ? "stories" : id]); }
+  get best() { return this.progress.data.exams[this.level]; }
+  get passed() { return (this.best || 0) >= LevelExam.PASS; }
+  get boss() { return this.level; }
+  get title() { return `Exame final ${this.level}`; }
+  get about() { return "Boss final do nível"; }
+
+  record(percent) {
+    this.progress.addExam(this.level, percent);
   }
 
   // Parte de uma tradução antes de " / " (as exercícios usam "/" para separar respostas)
@@ -40,34 +64,39 @@ class LevelExam {
     return known.length >= 12 ? known : this.themes.flatMap(t => t.words.map(w => ({ w, t })));
   }
 
+  // Escolha entre 4: as opções erradas são as do teste diário (parecidas com a certa, mas nunca certas também)
+  choices(pool, type, n, show, ask, why) {
+    const out = [];
+    for (const { w } of Utils.shuffle(pool)) {
+      if (out.length >= n) break;
+      const quiz = new Quiz([w.key], { dict: this.dict, progress: this.progress, practice: true, types: [type], max: 1 });
+      const q = quiz.makeQuestion(w), right = show(w);
+      if (q.type !== type || !LevelExam.ok(right)) continue;
+      const wrong = [...new Set(q.options.filter(o => o.key !== w.key).map(show))].filter(s => LevelExam.ok(s) && s !== right);
+      if (wrong.length >= 3) out.push(this.choice(ask(w), right, wrong.slice(0, 3), why(w)));
+    }
+    return out;
+  }
+
   pronunciation(pool) {
-    const all = pool.map(x => x.w);
-    return this.pick(all.filter(w => LevelExam.ok(w.ipa)), LevelExam.COUNTS.pron).map(w => {
-      const wrong = this.pick(all.filter(o => o.ipa !== w.ipa && LevelExam.ok(o.ipa)), 2).map(o => `[${o.ipa}]`);
-      return this.choice(`Como se pronuncia «${w.en}»?`, `[${w.ipa}]`, wrong, `${w.en} = [${w.ipa}]`);
-    });
+    return this.choices(pool, Question.TYPES.IPA, this.counts.pron, w => `[${w.ipa}]`, w => `Como se pronuncia «${w.en}»?`, w => `${w.en} = [${w.ipa}]`);
   }
 
   meaning(pool) {
-    const all = pool.map(x => x.w);
-    return this.pick(all, LevelExam.COUNTS.mean * 2).map(w => ({ w, pt: LevelExam.clean(w.pt) })).filter(x => LevelExam.ok(x.pt)).slice(0, LevelExam.COUNTS.mean).map(({ w, pt }) => {
-      const wrong = this.pick(all.filter(o => o.pos === w.pos && LevelExam.clean(o.pt) !== pt && LevelExam.ok(LevelExam.clean(o.pt))), 2).map(o => LevelExam.clean(o.pt));
-      if (wrong.length < 2) return null;
-      return this.choice(`O que significa «${w.en}»?`, pt, wrong);
-    }).filter(Boolean);
+    return this.choices(pool, Question.TYPES.EN_PT, this.counts.mean, w => LevelExam.clean(w.pt), w => `O que significa «${w.en}»?`, w => `${w.en} = ${w.pt}`);
   }
 
   writing(pool) {
     const count = new Map();
     this.dict.allWords.forEach(w => { const k = LevelExam.clean(w.pt).toLowerCase(); count.set(k, (count.get(k) || 0) + 1); });
     const ok = pool.map(x => x.w).filter(w => LevelExam.ok(w.en) && LevelExam.ok(LevelExam.clean(w.pt)) && count.get(LevelExam.clean(w.pt).toLowerCase()) === 1);
-    return this.pick(ok, LevelExam.COUNTS.write).map(w => new GrammarExercise(["w", `Escreve em inglês: «${LevelExam.clean(w.pt)}»`, w.en, "", "", `${w.en} = ${w.pt}`]));
+    return this.pick(ok, this.counts.write).map(w => new GrammarExercise(["w", `Escreve em inglês: «${LevelExam.clean(w.pt)}»`, w.en, "", "", `${w.en} = ${w.pt}`]));
   }
 
   fill(pool) {
     const out = [];
     for (const { w, t } of Utils.shuffle(pool)) {
-      if (out.length >= LevelExam.COUNTS.fill) break;
+      if (out.length >= this.counts.fill) break;
       const r = t.wordRanges(w.exEn).find(x => x.key === w.key);
       if (!r) continue;
       const answer = w.exEn.slice(r.start, r.end);
@@ -79,7 +108,7 @@ class LevelExam {
 
   grammarPart() {
     const ex = this.grammar.filter(l => l.level === this.level).flatMap(l => l.exercises);
-    return this.pick(ex, LevelExam.COUNTS.grammar);
+    return this.pick(ex, this.counts.grammar);
   }
 
   // Perguntas sobre um texto, com o texto à frente (x.passage)
@@ -95,8 +124,8 @@ class LevelExam {
 
   readingPart() {
     const out = [];
-    this.pick(this.themes.filter(t => t.story), LevelExam.COUNTS.stories).forEach(t =>
-      out.push(...this.reading(t.story.title, t.story.paragraphs, t.story.questions, t.id, LevelExam.COUNTS.storyQs)));
+    this.pick(this.themes.filter(t => t.story), this.counts.stories).forEach(t =>
+      out.push(...this.reading(t.story.title, t.story.paragraphs, t.story.questions, t.id, this.counts.storyQs)));
     const tx = this.pick(this.texts.filter(t => t.level === this.level), 1)[0];
     if (tx) out.push(...this.reading(tx.title, tx.lines.filter(Boolean), tx.questions, tx.id, tx.questions.length));
     return out;
@@ -104,12 +133,10 @@ class LevelExam {
 
   lesson() {
     const pool = this.words();
-    const exercises = [...this.pronunciation(pool), ...this.meaning(pool), ...this.writing(pool), ...this.fill(pool), ...this.grammarPart(), ...this.readingPart()];
+    const make = { pron: "pronunciation", mean: "meaning", write: "writing", fill: "fill", grammar: "grammarPart", read: "readingPart" };
+    const exercises = this.parts.flatMap(([id]) => this[make[id]](pool).map(x => Object.assign(x, { part: id })));
     return {
-      id: `exame-${this.level}`, exam: true, ordered: true, level: this.level, pt: `Exame final ${this.level}`, exercises, size: exercises.length,
-      backLabel: "Voltar ao progresso",
-      back: app => app.go("progresso"),
-      fresh: () => new LevelExam(this.level, this).lesson(),
+      id: `exame-${this.id}`, exam: true, ordered: true, level: this.level, pt: this.title, exercises, size: exercises.length,
     };
   }
 }

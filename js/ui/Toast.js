@@ -19,7 +19,7 @@ class Celebration {
 
   // Papelinhos a cair (usados na festa da sequência e na da lição concluída)
   static confetti() {
-    const colors = ["#F5A524", "#E5484D", "#2F6FED", "#12A594", "#8E4EC6", "#D6409F"];
+    const colors = ["#FFB627", "#F4656A", "#4C93FF", "#1FBFAA", "#B27BEB", "#F062B0"];
     return Array.from({ length: 36 }, (_, i) =>
       `<i style="left:${Math.round(Math.random() * 100)}%;background:${colors[i % colors.length]};animation-delay:${(Math.random() * 0.6).toFixed(2)}s;animation-duration:${(1.8 + Math.random() * 1.4).toFixed(2)}s;--dx:${Math.round(Math.random() * 120 - 60)}px"></i>`).join("");
   }
@@ -54,6 +54,17 @@ class Celebration {
     el.addEventListener("click", () => el.remove());
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 4500);
+  }
+
+  // Boss derrotado (exame passado)
+  static boss(name) {
+    const el = document.createElement("div");
+    el.className = "streakfx";
+    el.setAttribute("role", "status");
+    el.innerHTML = `${Celebration.confetti()}<div class="sbox"><div class="slabel">Boss derrotado!</div><div class="snum ltitle">${Utils.esc(name)}</div></div>`;
+    el.addEventListener("click", () => el.remove());
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 3500);
   }
 
   // Contador (3/9) ao meio do ecrã, sem tapar cliques, que aparece um instante depois de cada exercício

@@ -33,7 +33,7 @@ class GrammarView extends View {
   }
 
   // Seletor das partes: 4 mosaicos a ocupar a largura toda, cada um com a sua cor, ícone e quantos itens tem
-  static SECTION_COLORS = { lessons: "#5B5BD6", verbs: "#D6409F", tenses: "#2F6FED", preps: "#12A594" };
+  static SECTION_COLORS = { lessons: "#8C8DF5", verbs: "#F062B0", tenses: "#4C93FF", preps: "#1FBFAA" };
 
   static sections(view, active) {
     const count = {
@@ -93,7 +93,7 @@ class GrammarView extends View {
       }).join("")}</div>
       <div class="row" style="justify-content:space-between"><h2 style="margin:0">Nível ${level} · ${this.esc(info[1])}</h2>${items.length ? `<span class="muted">${doneIn(items)} de ${items.length} feitas</span>` : ""}</div>
       ${items.length ? `<div class="meter"><i style="width:${doneIn(items) / items.length * 100}%"></i></div>
-        <div class="themes">${items.map(l => this.card(l, l === next)).join("")}</div>`
+        <div class="scgrid">${items.map(l => this.card(l, l === next)).join("")}</div>`
         : `<section class="panel"><p style="margin:0">Ainda não há lições de gramática de nível ${level}.</p></section>`}`;
   }
 
@@ -103,16 +103,25 @@ class GrammarView extends View {
     const due = this.progress.grammarDue([l]).length;
     const n = this.lessons.filter(x => x.level === l.level).indexOf(l) + 1;
     const state = score == null ? (isNext ? "next" : "new") : due ? "review" : "done";
-    const badge = { new: "Nova", next: "▶ Próxima", review: "🔁 Rever", done: `✓ ${score}%` }[state];
+    const badge = { new: "Nova", next: "Próxima", review: "Rever", done: `${score}%` }[state];
     const filled = score == null ? 0 : Math.round(score / 100 * l.size);
-    const segs = Array.from({ length: l.size }, (_, k) => `<i class="${k < filled ? "on" : ""}"></i>`).join("");
-    return `<button class="lcard ${state} ${isNext && state !== "next" ? "next" : ""}" style="--lc:${ThemesView.LEVEL_COLORS[l.level] || "var(--accent)"}" data-action="gopen" data-v="${l.id}">
-      <span class="lc-top"><span class="lc-icon" aria-hidden="true">${GrammarView.icon(l)}</span>
-        <span class="lc-num">Lição ${n}</span><span class="lc-badge">${badge}</span></span>
-      <span class="lc-body"><span class="lc-title">${this.esc(l.pt)}</span>
-        <span class="lc-sub">${l.size} exercícios</span></span>
-      <span class="lc-foot"><span class="lc-parts" style="grid-template-columns:repeat(${l.size},1fr)" role="img" aria-label="${score == null ? "Ainda não feita" : `Melhor resultado ${score}%`}">${segs}</span>
-        <span class="lc-meta">${score == null ? "—" : `${score}%`}</span></span></button>`;
+    return View.previewCard({ top: this.preview(l), topClass: "k-rule", color: GrammarView.color(l), level: l.level, action: "gopen", value: l.id, title: l.pt,
+      sub: `Lição ${n}, ${l.size} exercícios`, badge, state: isNext ? `${state} next` : state, on: filled, total: l.size, meta: score == null ? `0/${l.size}` : `${score}%` });
+  }
+
+  // Cor pelo assunto (o mesmo que decide o ícone), para as lições de um nível não parecerem todas iguais
+  static COLORS = ["#4C93FF", "#F062B0", "#1FBFAA", "#FFB627", "#8C8DF5", "#F4656A", "#3DBE7F", "#B27BEB"];
+
+  static color(l) {
+    const i = GrammarView.ICONS.findIndex(([re]) => re.test(l.id.slice(2)));
+    return GrammarView.COLORS[i % GrammarView.COLORS.length];
+  }
+
+  // Amostra da lição: a regra mais curta e um exemplo
+  preview(l) {
+    const plain = s => s.replace(/\*\*/g, ""), rule = l.rules.map(r => plain(r[0])).filter(s => s.length <= 34 && !/pergunt|negativ|afirmativ|frase|auxiliar/i.test(s)).sort((a, b) => a.length - b.length)[0];
+    const ex = l.examples.map(x => plain(x[0])).sort((a, b) => a.length - b.length)[0];
+    return `${rule ? `<span class="pvrule">${this.esc(rule)}</span>` : ""}<span class="pvex">${this.esc(ex)}</span>`;
   }
 
   lessonPage(l) {
