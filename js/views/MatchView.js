@@ -19,6 +19,8 @@ class MatchView extends View {
 
   get dictOk() { return true; }
 
+  get focus() { return true; }
+
   get tab() { return "temas"; }
 
   get title() {
@@ -83,7 +85,7 @@ class MatchView extends View {
       this.recorded = true;
     }
     return `<h1>${ex.errors === 0 ? "Perfeito, sem erros!" : `Terminaste com ${ex.errors} erro${ex.errors > 1 ? "s" : ""}`}</h1>
-      <div class="row"><button class="btn" data-action="matchAgain">Repetir</button>
+      <div class="row">${new LessonView(this.app, this.theme).nextExercise() ? `<button class="btn" data-action="exnext" data-v="${this.theme.id}">Próximo exercício →</button>` : ""}<button class="btn ghost" data-action="matchAgain">Repetir</button>
         <button class="btn ghost" data-action="open" data-section="exercicios" data-v="${this.theme.id}">Voltar à lição</button></div>`;
   }
 

@@ -2,10 +2,10 @@
 class GameView extends View {
   get tab() { return "jogo"; }
 
+  get hub() { return "jogo"; }
+
   render() {
-    return `<div><h1>Jogos</h1></div>
-      ${RunView.banner(this.app)}
-      <section class="panel gsuggest" id="gsuggest">${this.suggestHtml()}</section>
+    return `<div class="gtop">${RunView.banner(this.app)}<section class="panel gsuggest" id="gsuggest">${this.suggestHtml()}</section></div>
       ${this.gamesPanel()}
       ${this.reminderPanel()}`;
   }
@@ -95,7 +95,7 @@ class GameView extends View {
   }
 
   gamesPanel() {
-    return `<section class="panel"><div class="eyebrow">Jogos</div>
+    return `<section class="panel gfair"><h2>Todos os jogos</h2>
       <p class="muted" style="margin:0">Jogam com as palavras de ${this.scopeLabel()}. Cada jogo dá XP e conta para a meta diária.</p>
       <div class="tabs lvtabs" role="group" aria-label="Temas dos jogos">${[["all", "Todos os temas"], ["studied", "Só estudados"], ...ProgressView.LEVELS.map(([c]) => [c, c])].map(([v, l]) =>
         `<button data-action="gscope" data-v="${v}" aria-pressed="${(this.progress.data.gameScope || "all") === v}">${l}</button>`).join("")}</div>
@@ -104,7 +104,7 @@ class GameView extends View {
           const [act, v, , name, desc, c] = g, rec = this.record(v || act);
           // O jogo que está na sugestão lá em cima fica no mesmo sítio, mas esbatido
           return `<button class="gtile ${g === GameView.suggested() ? "insuggest" : ""}" style="--gc:${GameView.COLORS[c]}" data-game="${act}:${v}" data-action="${act}"${v ? ` data-v="${v}"` : ""}>
-            <span class="gt-art">${GameArt.svg(v || act)}${rec ? `<span class="gt-rec">${rec}</span>` : ""}</span>
+            <span class="gt-art">${GamePics.svg(v || act)}${rec ? `<span class="gt-rec">${rec}</span>` : ""}</span>
             <span class="gt-body"><span class="gt-name">${name}</span><span class="gt-desc">${desc}</span></span></button>`;
         }).join("")}
       </div></section>`;
@@ -123,7 +123,7 @@ class GameView extends View {
     const [act, v, , name, desc, c] = GameView.suggested(), rec = this.record(v || act);
     const left = GameView.SUGGEST_MS - Date.now() % GameView.SUGGEST_MS;
     return `<div class="gsg" style="--gc:${GameView.COLORS[c]}">
-      <span class="gsgart">${GameArt.svg(v || act)}</span>
+      <span class="gsgart">${GamePics.svg(v || act)}</span>
       <div class="gsgtext"><div class="eyebrow">Jogo sugerido</div><h2>${name}</h2><p style="margin:0">${desc}</p>
         <div class="gsgrow"><button class="btn gsggo" data-action="${act}"${v ? ` data-v="${v}"` : ""}>Jogar</button>${rec ? `<span class="gsgrec">${rec}</span>` : ""}</div></div>
       <span class="gsgbar" aria-hidden="true"><i style="animation-duration:${left}ms"></i></span></div>`;
@@ -153,8 +153,8 @@ class GameView extends View {
     ["challenge", "", "⏱️", "Desafio de 60 s", "Acerta o máximo de palavras contra o relógio", 4],
     ["game", "story", "🗺️", "Modo história", "A viagem do Leo, capítulo a capítulo", 6],
     ["nav", "escape", "🔐", "Escape room", "Abre 10 cadeados antes do tempo acabar", 2],
-    ["game", "scramble", "🧩", "Frases", "Põe as palavras na ordem certa", 3],
-    ["adventures", "", "🎭", "Conversas e histórias", "Escolhe o que dizer e muda o final", 1],
+    ["game", "scramble", "🧩", "Ordena a frase", "Põe as palavras na ordem certa", 3],
+    ["adventures", "", "🎭", "Conversas e histórias", "Fala com alguém: respondes tu em inglês", 1],
     ["game", "mystery", "🔤", "Palavra misteriosa", "Adivinha a palavra em 6 tentativas", 5],
     ["game", "anagram", "🔀", "Anagramas", "Ordena as letras: contra o relógio ou com 3 vidas", 7],
     ["game", "cross", "📰", "Palavras cruzadas", "Pistas em inglês: lê e escreve", 8],
@@ -176,14 +176,14 @@ class GameView extends View {
     const d = this.progress.data;
     if (game === "story") {
       const total = STORY.reduce((n, c) => n + c.chapters.length, 0), read = Object.keys(d.story || {}).length;
-      return read ? `📖 ${read}/${total}` : null;
+      return read ? `${read} de ${total}` : null;
     }
     if (game === "escape") {
       const n = Object.keys(d.escape || {}).length;
-      return n ? `🔓 ${n} sala${n > 1 ? "s" : ""}` : null;
+      return n ? `${n} sala${n > 1 ? "s" : ""}` : null;
     }
     const key = { challenge: "challengeBest", anagram: "anagramBest", vchallenge: "verbBest" }[game];
-    return key && d[key] ? `🏆 ${d[key]}` : null;
+    return key && d[key] ? `Recorde: ${d[key]}` : null;
   }
 
   reminderPanel() {

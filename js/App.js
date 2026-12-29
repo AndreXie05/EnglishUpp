@@ -53,6 +53,8 @@ class App {
       if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
       this.view.onKey(e);
     });
+    let fitting = 0;
+    addEventListener("resize", () => { cancelAnimationFrame(fitting); fitting = requestAnimationFrame(Hub.fit); });
     this.render();
     Reminder.check(this);
     setInterval(() => Reminder.check(this), 60000);
@@ -70,8 +72,11 @@ class App {
     Fx.before(this);
     const last = this.shown;
     this.nav.render();
+    document.body.classList.toggle("focus", !!this.view.focus); // exercícios: sem menu à volta
     this.main.innerHTML = this.trip.bar() + this.view.render();
     this.view.afterRender();
+    Hub.sync(this);
+    Hub.fit();
     this.shown = this.view;
     Fx.after(this, last);
     this.dictDrawer?.sync(this.view);
@@ -95,8 +100,19 @@ class App {
       frases: () => new PhrasesView(this),
       gramatica: () => new GrammarView(this),
       verbos: () => new VerbsView(this),
+      tempos: () => {
+        this.progress.data.tensesSeen = true;
+        this.save();
+        return new VerbsView(this, null, "tenses");
+      },
+      preposicoes: () => new PrepositionView(this),
+      conversas: () => new AdventureView(this),
       dicionario: () => new DictionaryView(this),
       progresso: () => new ProgressView(this),
+      calendario: () => new ProgressView(this, "calendario"),
+      conquistas: () => new ProgressView(this, "conquistas"),
+      estatisticas: () => new ProgressView(this, "estatisticas"),
+      copia: () => new ProgressView(this, "copia"),
     };
     this.show((views[name] || views.hoje)());
   }
@@ -181,6 +197,9 @@ class App {
       case "skin":
         Skin.open();
         break;
+      case "calgo":
+        Calendar.open(this.progress, Number(value));
+        break;
       case "calmove":
         Calendar.move(this.progress, Number(value));
         break;
@@ -219,6 +238,15 @@ class App {
       case "translate":
         this.show(new TranslationView(this, [this.dict.theme(value)], this.dict.theme(value).pt));
         break;
+      case "chat":
+        this.show(new ChatView(this, ChatView.find(value), el.dataset.theme ? this.dict.theme(el.dataset.theme) : null));
+        break;
+      case "exnext": {
+        // Exercício seguinte da lição, sem ter de voltar à lista
+        const lesson = new LessonView(this, this.dict.theme(value), "exercicios"), k = lesson.nextExercise();
+        if (k) lesson.onAction("exercise", k); else this.show(lesson);
+        break;
+      }
       case "adventures":
         this.show(new AdventureView(this));
         break;

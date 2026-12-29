@@ -3,8 +3,11 @@ class QuizView extends View {
   constructor(app, quiz, backTheme = null) {
     super(app);
     this.quiz = quiz;
+    this.look = Utils.pick(CHATS).look;
     this.backTheme = backTheme; // se veio de uma lição, o botão final volta para lá
   }
+
+  get focus() { return true; }
 
   get tab() { return this.backTheme ? "temas" : "teste"; }
 
@@ -103,8 +106,8 @@ class QuizView extends View {
 
     return `<div class="row" style="justify-content:space-between"><span class="eyebrow">${this.label} · ${this.quiz.index + 1} de ${this.quiz.queue.length}${q.retry ? " · nova tentativa" : ""}${this.quiz.adaptive ? ` · dificuldade ${this.quiz.levelLabel}` : ""}</span><button class="linkbtn" data-section="exercicios" data-action="${this.backTheme ? "open" : "nav"}" data-v="${this.backTheme ? this.backTheme.id : "hoje"}">Sair</button></div>
       <div class="bar"><i style="width:${this.quiz.progressPercent}%"></i></div>
-      <section class="panel quizcard" style="gap:16px">${prompt}${area}${a ? this.feedback(w, a) : ""}</section>
-      <p class="muted" style="margin:0;font-size:.85rem">${q.written ? "Escreve e carrega em Enter" : `Teclas 1 a ${q.options.length} para responder`} · Enter para continuar.</p>`;
+      <section class="panel quizcard" style="gap:16px">${View.asker(this.look, a, prompt)}${area}</section>
+      ${a ? this.feedback(w, a) : `<p class="muted qkeys">${q.written ? "Escreve e carrega em Enter" : `Teclas 1 a ${q.options.length} para responder`} · Enter para continuar.</p>`}`;
   }
 
   // Frase do exemplo com um espaço no lugar da palavra (depois de responder, mostra-a completa)
@@ -120,13 +123,8 @@ class QuizView extends View {
   // Certo: pronúncia e tradução. Errado: a palavra certa, a tradução e a pronúncia
   feedback(w, a) {
     const s = this.quiz.current.sentence || { en: w.exEn, pt: w.exPt };
-    return `<div class="fb ${a.ok ? "ok" : "no"}">${a.ok ? "Certo!" : "Errado."}</div>
-      <div class="answer">
-        <div class="hw"><h3>${this.esc(w.en)}</h3><span class="ipa">/${this.esc(w.ipa)}/</span><span class="pos">${this.esc(w.pos)}</span></div>
-        <div><span class="eyebrow">Tradução</span> <span class="pt">${this.esc(w.pt)}</span></div>
-        ${this.example(s.en, s.pt)}
-      </div>
-      <div class="row"><button class="btn" id="nextbtn" data-action="next">Continuar</button>${this.cambridgeLink(w)}</div>`;
+    return View.band(a.ok, `<div class="qbword"><b>${this.esc(w.en)}</b><span class="ipa">/${this.esc(w.ipa)}/</span><span>${this.esc(w.pt)}</span></div>
+        <div class="qbex"><span lang="en">${this.esc(s.en)}</span>${s.pt ? `<small>${this.esc(s.pt)}</small>` : ""}</div>${this.cambridgeLink(w)}`, "next");
   }
 
   // Palavra inglesa com a pronúncia à frente (já com HTML escapado)
@@ -151,7 +149,7 @@ class QuizView extends View {
         ${qz.wrong.map(w => `<div class="row"><strong>${this.esc(w.en)}</strong><span class="ipa">/${this.esc(w.ipa)}/</span><span class="muted">${this.esc(w.pt)}</span></div>`).join("")}
         ${qz.practice ? "" : `<span class="muted" style="font-size:.9rem">Estas voltam no teste de amanhã.</span>`}</section>` : "";
     const back = this.backTheme
-      ? `<button class="btn" data-action="open" data-section="exercicios" data-v="${this.backTheme.id}">Voltar à lição</button>`
+      ? `${new LessonView(this.app, this.backTheme).nextExercise() ? `<button class="btn" data-action="exnext" data-v="${this.backTheme.id}">Próximo exercício →</button>` : ""}<button class="btn ghost" data-action="open" data-section="exercicios" data-v="${this.backTheme.id}">Voltar à lição</button>`
       : `<button class="btn" data-action="nav" data-v="hoje">Voltar ao início</button>`;
     return `<div><div class="eyebrow">${this.label} terminado</div><h1>${msg}</h1></div>
       <div class="stats"><div class="stat"><b>${qz.score}/${qz.total}</b><span>certas à primeira</span></div><div class="stat"><b>${pct}%</b><span>acerto</span></div><div class="stat"><b>${this.progress.streak()}</b><span>dias seguidos</span></div></div>

@@ -40,7 +40,10 @@ class PrepositionView extends View {
     this.xp = 0;
   }
 
-  get tab() { return "gramatica"; }
+  get tab() { return "preposicoes"; }
+  get hub() { return this.playing ? null : "preposicoes"; }
+  get focus() { return this.playing; }
+  get city() { return this.progress.currentTheme(this.dict)?.level; }
   get finished() { return this.index >= this.rounds.length; }
 
   // A cena em emojis, posicionada para cada preposição
@@ -99,8 +102,7 @@ class PrepositionView extends View {
         <div class="ex">${this.esc(en).replace(this.esc(prep[0]), `<b>${this.esc(prep[0])}</b>`)}<br><i class="muted">${this.esc(pt)}</i></div></article>`;
     }).join("");
     const lessons = ["g-prepplace", "g-adjprep"].map(id => this.app.grammar.find(l => l.id === id)).filter(Boolean);
-    return `${GrammarView.header(this, "preps", "Gramática", "Preposições", "As preposições de lugar dizem onde uma coisa está em relação a outra.")}
-      <section class="panel lead hero"><span class="heroicon" aria-hidden="true">📍</span>
+    return `<section class="panel lead hero"><span class="heroicon" aria-hidden="true">📍</span>
         <div class="eyebrow">Onde está?</div><h2>As preposições de lugar dizem onde uma coisa está em relação a outra.</h2>
         <p style="margin:0">Vê as ${PrepositionView.PREPS.length} mais usadas e depois testa-te no jogo.</p>
         <div class="row"><button class="btn" data-action="pplay">🎮 Jogar: onde está o objeto?</button></div></section>
@@ -149,7 +151,6 @@ class PrepositionView extends View {
       case "pplay": this.app.show(new PrepositionView(this.app, true)); return true;
       case "pguide": this.app.show(new PrepositionView(this.app)); return true;
       case "plesson": this.app.show(new GrammarView(this.app, null, this.app.grammar.find(l => l.id === value))); return true;
-      case "gsection": return GrammarView.openSection(this.app, value);
       default: return false;
     }
     this.app.render();

@@ -32,11 +32,13 @@ class DailyTrip {
     return this.progress.drawFromDeck("trip", DailyTrip.GAMES);
   }
 
-  // Conversa ou história: primeiro as novas (alternando os dois géneros), depois a conversa feita há mais tempo
+  // Conversa ou história: primeiro as novas (dia sim, dia não um capítulo da história), depois a conversa feita há mais tempo
   pickTalk() {
     const adv = this.progress.data.adv, fresh = ADVENTURES.filter(a => !adv[a.id]);
     const chapter = StoryView.nextUnread(this.app)?.chapter;
-    if (chapter && (this.count % 2 || !fresh.length)) return { story: chapter.id };
+    if (chapter && (this.count % 2 || (!fresh.length && CHATS.every(c => adv[ChatView.key(c)])))) return { story: chapter.id };
+    const chat = CHATS.find(c => !adv[ChatView.key(c)]);
+    if (chat) return { chat: chat.id };
     if (fresh.length) return { adv: fresh[0].id };
     return { adv: [...ADVENTURES].sort((a, b) => (adv[a.id].day || "").localeCompare(adv[b.id].day || ""))[0].id };
   }
@@ -55,7 +57,7 @@ class DailyTrip {
     if (i === 0) return `${DailyTrip.REVIEW} perguntas`;
     if (!t) return i === 1 ? "Surpresa" : "Em inglês, tu respondes";
     if (i === 1) return t.game === "run" ? "Último metro" : GameView.GAMES.find(g => (g[1] || g[0]) === t.game)?.[3] || "Jogo";
-    return ADVENTURES.find(a => a.id === t.talk.adv)?.title || STORY.flatMap(c => c.chapters).find(c => c.id === t.talk.story)?.title || "Conversa";
+    return ChatView.find(t.talk.chat)?.title || ADVENTURES.find(a => a.id === t.talk.adv)?.title || STORY.flatMap(c => c.chapters).find(c => c.id === t.talk.story)?.title || "Conversa";
   }
 
   /* ----- viajar ----- */
@@ -76,8 +78,8 @@ class DailyTrip {
       return app.show(new QuizView(app, quiz));
     }
     if (step === 1) return this.openGame(this.today.game);
-    const { adv, story } = this.today.talk;
-    app.show(story ? new StoryView(app, story) : new AdventureView(app, ADVENTURES.find(a => a.id === adv)));
+    const { adv, story, chat } = this.today.talk;
+    app.show(chat ? new ChatView(app, ChatView.find(chat)) : story ? new StoryView(app, story) : new AdventureView(app, ADVENTURES.find(a => a.id === adv)));
   }
 
   openGame(id) {

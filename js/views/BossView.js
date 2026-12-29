@@ -1,6 +1,8 @@
 // Exame final em forma de combate. As regras são as do exame: o boss cai quando chegas à nota para passar (LevelExam.PASS)
 // e tu cais quando já erraste perguntas a mais para lá chegar. O que fica guardado é a percentagem, como antes
 class BossView extends GrammarQuizView {
+  get asks() { return false; }
+
   // id: "A1" (exame final) ou "A1-2" (mini-boss)
   constructor(app, id) {
     super(app, null);

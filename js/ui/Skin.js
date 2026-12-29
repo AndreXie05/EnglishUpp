@@ -1,17 +1,24 @@
-// Estilo visual da app: crianças, jovens ou adultos. Só muda o aspeto; guarda-se numa chave própria, fora do progresso
+// Estilo visual da app: viagem (o principal), crianças, jovens ou adultos. Só muda o aspeto; guarda-se numa chave própria, fora do progresso
 class Skin {
   static KEY = "englishupp-estilo";
+  static NEW = "englishupp-estilo-viagem";
   static ALL = [
-    ["criancas", "Crianças", "Claro, redondo e com muita cor"],
-    ["jovens", "Jovens", "O metro à noite, com efeitos"],
-    ["adultos", "Adultos", "Claro e sóbrio, com menos animação"],
+    ["viagem", "Viagem", "Cores fortes, como as placas do metro"],
+    ["criancas", "Crianças", "Azul claro e letras redondas"],
+    ["jovens", "Jovens", "O metro à noite, escuro"],
+    ["adultos", "Adultos", "Sóbrio, com menos animação"],
   ];
 
   static get current() {
     try {
+      // O estilo Viagem estreia-se uma vez para toda a gente; depois manda o que escolheres
+      if (!localStorage.getItem(Skin.NEW)) {
+        localStorage.setItem(Skin.NEW, "1");
+        localStorage.setItem(Skin.KEY, "viagem");
+      }
       const s = localStorage.getItem(Skin.KEY);
-      return Skin.ALL.some(x => x[0] === s) ? s : "jovens";
-    } catch (e) { return "jovens"; }
+      return Skin.ALL.some(x => x[0] === s) ? s : "viagem";
+    } catch (e) { return "viagem"; }
   }
 
   static apply(name = Skin.current) {
@@ -31,7 +38,7 @@ class Skin {
     Skin.box?.querySelectorAll("[data-skin-pick]").forEach(b => b.setAttribute("aria-pressed", b.dataset.skinPick === cur));
   }
 
-  // Janela com os três estilos; ao carregar num, vê-se logo o resultado por trás
+  // Janela com os estilos; ao carregar num, vê-se logo o resultado por trás
   static open() {
     if (!Skin.box) {
       const d = Skin.box = document.createElement("dialog");

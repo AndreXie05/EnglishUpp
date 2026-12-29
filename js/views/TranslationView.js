@@ -21,6 +21,8 @@ class TranslationView extends View {
 
   get dictOk() { return true; }
 
+  get focus() { return true; }
+
   get tab() { return "temas"; }
 
   // Saída: a lição do tema treinado (o treino abre-se a partir de uma lição ou do Hoje)
@@ -63,19 +65,18 @@ class TranslationView extends View {
     const hint = this.showHint && t.word
       ? `<div class="muted">Palavra-chave: <span class="chip">${this.esc(t.word.en)}</span> = ${this.esc(t.word.pt)}</div>`
       : t.word ? `<button class="linkbtn" data-action="hint" style="align-self:flex-start">Preciso de ajuda</button>` : "";
-    return `<div class="row" style="justify-content:space-between"><span class="eyebrow">Treino · ${this.esc(this.title)} · ${this.index + 1} de ${this.tasks.length}</span><button class="linkbtn" ${this.exitButton}>Sair</button></div>
+    return `<div class="trwrap"><div class="row" style="justify-content:space-between"><span class="eyebrow">Treino · ${this.esc(this.title)} · ${this.index + 1} de ${this.tasks.length}</span><button class="linkbtn" ${this.exitButton}>Sair</button></div>
       <div class="bar"><i style="width:${Math.round(this.index / this.tasks.length * 100)}%"></i></div>
       <div class="row"><span class="pill now">${this.points} pontos</span>${this.combo > 1 ? `<span class="pill done">Combo x${this.combo}</span>` : ""}</div>
-      <section class="panel" style="gap:16px">
-        <div class="eyebrow">Escreve em inglês</div>
-        <div class="q q-sm">${this.esc(t.pt)}</div>
+      <section class="panel trcard">
+        <div class="trask"><span>Escreve em inglês</span><b>${this.esc(t.pt)}</b></div>
         ${r ? "" : hint}
         <form id="tform" class="row" style="flex-wrap:nowrap">
           <input type="text" id="tr-input" autocomplete="off" autocapitalize="off" spellcheck="false" ${r ? "disabled" : ""} value="${this.esc(this.given)}" aria-label="Tradução">
           <button class="btn" ${r ? "disabled" : ""}>Corrigir</button>
         </form>
         ${r ? this.feedback(t, r) : ""}
-      </section>`;
+      </section></div>`;
   }
 
   feedback(t, r) {

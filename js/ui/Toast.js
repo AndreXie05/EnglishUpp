@@ -39,7 +39,7 @@ class Celebration {
     setTimeout(() => el.remove(), 3800);
   }
 
-  // Lição concluída (9/9): festa com o número e o tema em grande. Espera que a festa da sequência acabe
+  // Lição concluída (9/9): o passaporte leva mais um carimbo. Espera que a festa da sequência acabe
   static lesson(theme) {
     if (document.getElementById("streakfx")) return void setTimeout(() => Celebration.lesson(theme), 1000);
     document.getElementById("lessonfx")?.remove();
@@ -47,10 +47,8 @@ class Celebration {
     el.id = "lessonfx";
     el.className = "streakfx";
     el.setAttribute("role", "status");
-    el.innerHTML = `${Celebration.confetti()}<div class="sbox"><div class="sflame" aria-hidden="true">🏆</div>
-      <div class="slabel">Parabéns!</div>
-      <div class="smsg">Completaste a lição ${theme.number}</div>
-      <div class="snum ltitle">${Utils.esc(theme.pt)}</div></div>`;
+    el.innerHTML = `${Celebration.confetti()}<div class="stampfx"><div class="sfpage"><small>Lição ${theme.number} completa</small><b>${Utils.esc(theme.pt.replace(" · ", ", "))}</b>
+      <div class="sfink">${CityArt.stamp(theme, DateUtils.today().split("-").reverse().join("."))}</div><span>Mais um carimbo de ${CityArt.name(theme.level)}</span></div></div>`;
     el.addEventListener("click", () => el.remove());
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 4500);

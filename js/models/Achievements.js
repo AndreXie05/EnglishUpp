@@ -26,21 +26,22 @@ class Achievements {
     ["examPerfect", "Exame perfeito", "100% num exame final", c => Object.values(c.p.data.exams).some(v => v >= 100)],
   ];
 
-  // Imagem de cada conquista: [ícone, medalha 1 bronze · 2 prata · 3 ouro · 4 diamante]
-  static ART = {
-    streak3: ["🔥", 1], streak7: ["⚡", 2], streak30: ["🌋", 3], streak100: ["👑", 4],
-    days10: ["🎯", 1], days50: ["🏅", 3],
-    words50: ["🌱", 1], words250: ["🌿", 2], words500: ["🌳", 3], words1000: ["🏔️", 3], words2500: ["🚀", 4],
-    master100: ["🧠", 2], master500: ["💎", 4],
-    lessons5: ["📘", 1], lessons25: ["📚", 2], lessons100: ["🎓", 4],
-    grammar5: ["📐", 1], grammar25: ["🏗️", 3],
-    texts5: ["📖", 1], texts30: ["🦉", 3],
-    examA1: ["🥉", 1], examA2: ["🥈", 1], examB1: ["🥇", 2], examB2: ["🏅", 2], examC1: ["🎖️", 3], examC2: ["🏆", 4],
-    examPerfect: ["💯", 4],
+  // Valor de cada medalha: 1 bronze · 2 prata · 3 ouro · 4 diamante (os desenhos estão no MedalArt)
+  static TIER = {
+    streak3: 1, streak7: 2, streak30: 3, streak100: 4, days10: 1, days50: 3,
+    words50: 1, words250: 2, words500: 3, words1000: 3, words2500: 4, master100: 2, master500: 4,
+    lessons5: 1, lessons25: 2, lessons100: 4, grammar5: 1, grammar25: 3, texts5: 1, texts30: 3,
+    examA1: 1, examA2: 1, examB1: 2, examB2: 2, examC1: 3, examC2: 4, examPerfect: 4,
   };
 
-  static art(id) {
-    return Achievements.ART[id] || ["⭐", 1];
+  static GROUPS = [["Dias de treino", /^(streak|days)/], ["Palavras", /^(words|master)/], ["Lições, gramática e textos", /^(lessons|grammar|texts)/], ["Exames", /^exam/]];
+
+  // Quanto falta para uma conquista: [tens, precisas]
+  static goal(id, p) {
+    const [, kind, n] = id.match(/^([a-z]+)(.*)$/), d = p.data, size = o => Object.keys(o).length;
+    if (kind === "exam") return n === "Perfect" ? [Math.max(0, ...Object.values(d.exams)), 100] : [d.exams[n] || 0, LevelExam.PASS];
+    const have = { streak: () => p.longestStreak(), days: () => d.days.length, words: () => p.wordCount, master: () => p.masteredCount, lessons: () => size(d.lessons), grammar: () => size(d.grammar), texts: () => size(d.texts) }[kind]();
+    return [Math.min(have, +n), +n];
   }
 
   // Marca as conquistas novas e devolve os títulos

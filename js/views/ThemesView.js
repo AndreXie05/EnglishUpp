@@ -7,44 +7,70 @@ class ThemesView extends View {
 
   get tab() { return "temas"; }
 
+  get hub() { return "temas"; }
+
   // Sem nível escolhido, abre o nível da próxima lição por estudar
   get currentLevel() {
     return this.level || this.progress.nextTheme(this.dict)?.level || "A1";
   }
 
+  // A cidade do topo é a do nível que estás a ver
+  get city() { return this.currentLevel; }
+
+  static mapOpen = false;
+
   render() {
-    const level = this.currentLevel;
-    return `<div><div class="eyebrow">${this.dict.themes.length} lições · ${this.dict.allWords.length} palavras</div><h1>Mapa</h1></div>
-      <div id="metro">${(this.map = new MetroMap(this.app, { level: this.level, onLevel: l => this.setLevel(l) })).render()}</div>
-      <h2>Lista de lições</h2>
-      <div class="tabs lvtabs" role="group" aria-label="Nível">${ProgressView.LEVELS.map(([code]) => {
-        const n = this.dict.themes.filter(t => t.level === code).length;
-        return `<button data-action="level" data-v="${code}" aria-pressed="${code === level}">${code}<span class="tabcount">${n ? n : "em breve"}</span></button>`;
-      }).join("")}</div>
-      <div id="lvbody" class="lvbody">${this.levelBody(level)}</div>`;
+    this.map = ThemesView.mapOpen ? new MetroMap(this.app, { level: this.level, onLevel: l => this.setLevel(l) }) : null;
+    return `<div class="dests" id="dests" role="group" aria-label="Nível">${ThemesView.destinations(this, this.currentLevel, "level")}</div>
+      ${this.map ? `<div id="metro">${this.map.render()}</div>` : ""}
+      <div id="lvbody" class="lvbody">${this.levelBody(this.currentLevel)}</div>`;
   }
 
-  // Muda só a lista (o mapa fica onde está)
+  // Um bilhete por nível: a cidade, o código e quantas lições já fizeste
+  static destinations(view, level, action) {
+    return ProgressView.LEVELS.map(([code]) => {
+      const themes = view.dict.themes.filter(t => t.level === code), done = themes.filter(t => view.progress.lessonComplete(t.id)).length;
+      return `<button class="dest" style="--lc:${ThemesView.LEVEL_COLORS[code]}" data-action="${action}" data-v="${code}" aria-pressed="${code === level}">
+        <span class="dart">${GameArt.svg(CityArt.THUMB[code])}</span><span class="dtext"><b>${code}</b><span>${CityArt.name(code)}</span></span>
+        <span class="dbar" role="img" aria-label="${done} de ${themes.length} lições feitas"><i style="width:${themes.length ? done / themes.length * 100 : 0}%"></i></span></button>`;
+    }).join("");
+  }
+
+  // Muda só a lista e a cidade (o mapa, se estiver aberto, fica onde está)
   setLevel(level) {
     this.level = level;
     document.getElementById("lvbody").innerHTML = this.levelBody(level);
-    document.querySelectorAll(".lvtabs [data-action=level]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === level));
+    document.querySelectorAll("#dests .dest").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === level));
+    Hub.sync(this.app);
     this.watchCards();
   }
 
+  // As lições em zonas de cinco; cada zona acaba no seu mini-boss e a última no boss final
   levelBody(level) {
-    const info = ProgressView.LEVELS.find(l => l[0] === level);
-    const themes = this.dict.themes.filter(t => t.level === level);
-    const head = `<div><h2>Nível ${level} · ${this.esc(info[1])}</h2>
-      <p class="muted" style="margin:4px 0 0">${this.esc(info[2])} (${this.esc(info[3])})</p></div>`;
-    if (!themes.length) {
-      return `${head}<section class="panel"><p style="margin:0">Ainda não há lições de nível ${level} na app. Para lá chegares, termina primeiro os níveis anteriores. Quando as lições deste nível existirem, aparecem aqui.</p></section>`;
-    }
-    const next = this.progress.nextTheme(this.dict);
-    const studied = themes.filter(t => this.progress.lessonComplete(t.id)).length;
-    const words = themes.reduce((n, t) => n + t.size, 0);
-    return `${head}<p class="muted" style="margin:0">${studied} de ${themes.length} lições estudadas · ${words} palavras</p>
-      <div class="themes">${themes.map(t => this.card(t, t === next)).join("")}</div>`;
+    const info = ProgressView.LEVELS.find(l => l[0] === level), themes = this.dict.themes.filter(t => t.level === level);
+    const head = extra => `<div class="lvhead"><div><h2>${this.esc(info[1].replace(/ \(.*\)$/, ""))}</h2><p>${this.esc(info[2])}</p></div>${extra}</div>`;
+    if (!themes.length) return `${head("")}<section class="panel"><p style="margin:0">Ainda não há lições de nível ${level} na app.</p></section>`;
+    const next = this.progress.nextTheme(this.dict), exams = MiniExam.all(level, this.app.examContext()), size = MiniExam.SIZE;
+    const zones = exams.map((x, i) => [x, x instanceof MiniExam ? themes.slice(i * size, (i + 1) * size) : themes.slice(i * size)]);
+    return `${head(`<button class="btn ghost" data-action="mapa" aria-expanded="${ThemesView.mapOpen}">${ThemesView.mapOpen ? "Fechar o mapa" : "Ver o mapa"}</button>`)}
+      <div class="zones" style="--lc:${ThemesView.LEVEL_COLORS[level]}">${zones.map(([x, ts], i) => this.zone(x, ts, i + 1, next)).join("")}</div>`;
+  }
+
+  zone(exam, themes, n, next) {
+    const done = themes.filter(t => this.progress.lessonComplete(t.id)).length, final = !(exam instanceof MiniExam), k = themes.length;
+    const range = k ? (k === 1 ? `Lição ${themes[0].number}` : `Lições ${themes[0].number} a ${themes.at(-1).number}`) : "Boss final";
+    // O boss final ocupa o que sobra da linha, seja qual for o número de colunas
+    const span = c => c - k % c;
+    return `<section class="zone ${k && done === k ? "full" : ""}"><div class="zhead"><h3>${final ? "Última zona" : `Zona ${n}`}</h3><span>${range}</span>${k ? `<b>${done}/${k}</b>` : ""}</div>
+      <div class="zline ${final ? "final" : ""}" style="--s6:${span(6)};--s3:${span(3)};--s2:${span(2)}">${themes.map(t => this.card(t, t === next)).join("")}${this.bossStop(exam, final)}</div></section>`;
+  }
+
+  // O boss no fim da zona
+  bossStop(x, final) {
+    const b = BossArt.get(x.boss), left = x.required - x.lessonsDone;
+    const info = x.passed ? `Vencido, ${x.best}%` : x.ready ? "Pronto para lutar" : left === 1 ? "Falta 1 lição" : `Faltam ${left} lições`;
+    return `<button class="zc zboss ${x.passed ? "done" : x.ready ? "next" : "locked"} ${final ? "big" : ""}" style="--bc:${b.color}" data-action="gexam" data-v="${x.id}"><span class="zcart">${BossArt.svg(x.boss, x.passed ? "down" : "calm")}</span>
+      <i class="zdot" aria-hidden="true"></i><span class="zcbody"><small>${final ? `Boss final do ${x.level}` : "Mini-boss"}</small><b>${this.esc(b.name)}</b><span class="zcst">${info}</span></span></button>`;
   }
 
   // Cor de cada nível (sem verde, amarelo nem vermelho, que ficam para o resultado dos exercícios)
@@ -69,7 +95,6 @@ class ThemesView extends View {
     return rule ? rule[1] : "📖";
   }
 
-  // Cartão de uma lição: faixa com o ícone e o estado, título, e uma barra com uma casa por cada parte da lição
   // Espreitar: ao passar o rato por cima de um cartão, mostra as palavras da lição uma a uma (muda a cada 3 segundos)
   static PEEK_MS = 3000;
 
@@ -79,12 +104,12 @@ class ThemesView extends View {
   }
 
   afterRender() {
-    this.map.mount(document.querySelector("#metro .metro"));
+    this.map?.mount(document.querySelector("#metro .metro"));
     this.watchCards();
   }
 
   watchCards() {
-    document.querySelectorAll(".lcard[data-action=open]").forEach(card => {
+    document.querySelectorAll(".zc[data-action=open]").forEach(card => {
       const t = this.dict.theme(card.dataset.v), box = card.querySelector(".lp-word");
       if (!t || !box) return;
       let i = 0, timer = null;
@@ -106,29 +131,25 @@ class ThemesView extends View {
     });
   }
 
+  // Uma paragem: o desenho do tema, a bola na linha, o nome e uma casa por cada parte feita
   card(t, isNext) {
-    const parts = Progress.LESSON_PARTS, done = this.progress.lessonComplete(t.id);
-    const n = this.progress.partsDone(t.id), started = n || this.progress.lesson(t.id);
-    const score = this.progress.themeScore(t.id), band = Progress.band(score);
-    const state = done ? "done" : started ? "doing" : isNext ? "next" : "new";
-    const badge = { done: "✓ Concluída", doing: "Em curso", next: "▶ Próxima", new: "Nova" }[state];
-    // A barra enche da esquerda para a direita (quantas partes estão feitas, seja qual for a ordem em que as fizeste)
-    const segs = parts.map((_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("");
-    return `<button class="lcard ${state}" style="--lc:${ThemesView.LEVEL_COLORS[t.level] || "var(--accent)"}" data-action="open" data-v="${t.id}">
-      <span class="lc-top"><span class="lc-stop" aria-hidden="true"></span>
-        <span class="lc-num">Lição ${t.number}</span><span class="lc-badge">${badge}</span></span>
-      <span class="lc-body"><span class="lc-title">${this.esc(t.pt)}</span>
-        <span class="lc-sub">${this.esc(t.en)} · ${t.size} palavras</span></span>
-      <span class="lc-foot"><span class="lc-parts" role="img" aria-label="${n} de ${parts.length} partes feitas">${segs}</span>
-        <span class="lc-meta">${n}/${parts.length}${score == null ? "" : ` <span class="schip ${band}">${score}%</span>`}</span></span>
-      <span class="lc-peek" aria-hidden="true"><span class="lp-head">${this.esc(t.pt)}</span><span class="lp-word">${this.peekWord(t, 0)}</span>
-        <span class="lp-more">${t.size} palavras · clica para abrir</span></span></button>`;
+    const parts = Progress.LESSON_PARTS, done = this.progress.lessonComplete(t.id), n = this.progress.partsDone(t.id);
+    const score = this.progress.themeScore(t.id), state = done ? "done" : isNext ? "next" : n || this.progress.lesson(t.id) ? "doing" : "new";
+    return `<button class="zc ${state}" data-action="open" data-v="${t.id}"><span class="zcart">${LessonArt.svg(t)}<span class="zcpeek" aria-hidden="true"><span class="lp-word">${this.peekWord(t, 0)}</span></span></span>
+      <i class="zdot" aria-hidden="true">${done ? "✓" : ""}</i><span class="zcbody"><small>${done ? `Lição ${t.number}, feita` : isNext ? "Próxima paragem" : `Lição ${t.number}`}</small><b>${this.esc(t.pt.replace(" · ", ", "))}</b>
+        <span class="zcst">${t.size} palavras${score == null ? "" : ` <span class="schip ${Progress.band(score)}">${score}%</span>`}</span>
+        <span class="zcparts" role="img" aria-label="${n} de ${parts.length} partes feitas">${parts.map((_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</span></span></button>`;
   }
 
   onAction(action, value) {
+    if (action === "mapa") {
+      ThemesView.mapOpen = !ThemesView.mapOpen;
+      this.app.render();
+      return true;
+    }
     if (action !== "level") return false;
     this.setLevel(value);
-    this.map.select(this.map.firstOf(value));
+    this.map?.select(this.map.firstOf(value));
     return true;
   }
 }

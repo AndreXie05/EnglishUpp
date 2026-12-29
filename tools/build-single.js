@@ -25,13 +25,13 @@ const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m =>
 const js = scripts.map(src => fs.readFileSync(path.join(root, src), "utf8")).join("\n;\n");
 const jsMin = minify(js, "js").replace(/<\/script/gi, "<\\/script");
 
-const css = ["style", "metro", "skins"].map(n => fs.readFileSync(path.join(root, `css/${n}.css`), "utf8")).join("\n");
+const css = ["style", "metro", "skins", "viagem"].map(n => fs.readFileSync(path.join(root, `css/${n}.css`), "utf8")).join("\n");
 const cssMin = minify(css, "css");
 
 // Tira os comentários do HTML e troca as ligações aos ficheiros pelo conteúdo comprimido
 html = html.replace(/<!--[\s\S]*?-->/g, "")
   .replace(/<link rel="stylesheet" href="css\/style.css">/, () => `<style>${cssMin}</style>`)
-  .replace(/\s*<link rel="stylesheet" href="css\/metro.css">/, "").replace(/\s*<link rel="stylesheet" href="css\/skins.css">/, "");
+  .replace(/\s*<link rel="stylesheet" href="css\/metro.css">/, "").replace(/\s*<link rel="stylesheet" href="css\/skins.css">/, "").replace(/\s*<link rel="stylesheet" href="css\/viagem.css">/, "");
 let first = true;
 html = html.replace(/\s*<script src="[^"]+"><\/script>/g, () => {
   if (!first) return "";

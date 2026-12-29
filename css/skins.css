@@ -31,7 +31,7 @@ main>.bar,main>.energy{--raise:var(--line)}
 /* Crianças: cantos redondos, botões com relevo e letras maiores */
 :root[data-skin="criancas"] body{font-size:18px}
 :root[data-skin="criancas"] :is(h1,h2,h3){font-weight:800;line-height:1.15}
-:root[data-skin="criancas"] :is(main .panel,.board,.runbanner,.tripcard,.metro,.lcard,.gtile,.scard,.scenehead,.arena,.hq,.perk,.entry,.exitem,.theme,.mcard,.tunnel){border-radius:24px!important}
+:root[data-skin="criancas"] :is(main .panel,.board,.runbanner,.tripcard,.metro,.lcard,.gtile,.scard,.scenehead,.arena,.hq,.perk,.entry,.extile,.lsread li,.exitem,.lschips button,.theme,.mcard,.tunnel){border-radius:24px!important}
 :root[data-skin="criancas"] :is(.opt,.gsec,.lvtabs button,.hhlevel,.energy,.stat){border-radius:16px}
 :root[data-skin="criancas"] .btn{border-radius:16px;box-shadow:0 5px 0 color-mix(in srgb,var(--amber) 70%,#6B3A00)}
 :root[data-skin="criancas"] .btn.ghost{box-shadow:0 5px 0 var(--line);background:var(--card)}
@@ -42,8 +42,8 @@ main>.bar,main>.energy{--raise:var(--line)}
 :root[data-skin="criancas"] nav button[aria-current="page"] .navicon{transform:scale(1.12)}
 
 /* Adultos: cantos discretos e sem partículas nem piscar */
-:root[data-skin="adultos"] :is(main .panel,.runbanner,.tripcard,.metro,.lcard,.gtile,.scard,.scenehead,.arena,.hq,.perk,.entry,.mcard,.tunnel,.board){border-radius:6px!important}
-:root[data-skin="adultos"] :is(.opt,.btn,.gsec,.lvtabs button,.gt-icon,.exitem,.theme,.toast){border-radius:5px!important}
+:root[data-skin="adultos"] :is(main .panel,.runbanner,.tripcard,.metro,.lcard,.gtile,.scard,.scenehead,.arena,.hq,.perk,.entry,.ctcard,.station,.extile,.lsread li,.mcard,.tunnel,.board){border-radius:6px!important}
+:root[data-skin="adultos"] :is(.opt,.btn,.gsec,.lvtabs button,.gt-icon,.exitem,.lschips button,.lsgroups button,.lsseg,.theme,.toast){border-radius:5px!important}
 :root[data-skin="adultos"] :is(.lcard,.gtile,.perk,.scard):hover{transform:none}
 :root[data-skin="adultos"] :is(.spark,.streakfx>i){display:none}
 :root[data-skin="adultos"] :is(.brow,.brow.now .bst,.mping,.tunnel .train){animation:none}

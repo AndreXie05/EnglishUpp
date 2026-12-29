@@ -12,6 +12,8 @@ class TextsView extends View {
 
   get tab() { return "textos"; }
 
+  get hub() { return this.text ? null : "textos"; }
+
   get dictOk() { return !!this.text; }
 
   get texts() { return this.app.texts; }
@@ -29,8 +31,8 @@ class TextsView extends View {
     const inLevel = this.texts.filter(t => t.level === level);
     const kinds = [...new Set(inLevel.map(t => t.kind))];
     const items = inLevel.filter(t => !this.kind || t.kind === this.kind);
-    return `<div><div class="eyebrow">${this.texts.length} textos</div><h1>Textos</h1></div>
-      <p class="muted" style="margin:0">Diálogos, emails, mensagens, avisos e cartas como os que vais encontrar na vida real. Lê e responde às perguntas.</p>
+    const next = inLevel.find(t => this.progress.data.texts[t.id] == null);
+    return `${next ? View.feature({ svg: LessonArt.svg(TextsView.PLACE[next.kind] || "library books"), eyebrow: `Próximo texto, ${next.kindLabel.toLowerCase()}`, title: next.title, text: `${next.wordCount} palavras e ${next.questions.length} perguntas, nível ${next.level}.`, attrs: `data-action="topen" data-v="${next.id}"`, label: "Ler o texto" }) : ""}
       <div class="tabs lvtabs" role="group" aria-label="Nível">${ProgressView.LEVELS.map(([code]) => {
         const n = this.texts.filter(t => t.level === code).length;
         return `<button data-action="tlevel" data-v="${code}" aria-pressed="${code === level}">${code}<span class="tabcount">${n || "em breve"}</span></button>`;
@@ -42,6 +44,9 @@ class TextsView extends View {
   }
 
   static ICONS = { dialogue: "💬", email: "✉️", message: "📱", letter: "💌", notice: "📌", ad: "📢", review: "⭐", blog: "📝", news: "📰", report: "📊", speech: "🎤", essay: "📚", interview: "🎙️" };
+
+  // Cena de cada tipo de texto
+  static PLACE = { dialogue: "cafe mug", email: "office laptop", message: "park hi", letter: "bedroom letter", notice: "class books", ad: "street signs", review: "restaurant plate", blog: "home laptop", news: "citynight newspaper", report: "office graph", speech: "stage", essay: "library books", interview: "office brief" };
 
   static KIND_COLORS = { dialogue: "#4C93FF", email: "#F062B0", message: "#2FAE74", letter: "#B27BEB", notice: "#D9A05B", ad: "#F4656A", review: "#FFB627", blog: "#1FBFAA", news: "#8D99AE", report: "#8C8DF5", speech: "#E07A5F", essay: "#5AA7A7", interview: "#6C63C7" };
 
@@ -62,8 +67,8 @@ class TextsView extends View {
 
   card(t) {
     const best = this.progress.data.texts[t.id], total = t.questions.length;
-    return View.previewCard({ top: this.preview(t), topClass: `k-${t.kind}`, color: TextsView.KIND_COLORS[t.kind] || "#8C8DF5", level: t.level, action: "topen", value: t.id, title: t.title,
-      sub: `${t.kindLabel}, ${t.wordCount} palavras`, badge: best == null ? "Novo" : best === total ? "Perfeito" : "Feito", state: best == null ? "new" : best === total ? "done" : "doing", on: best || 0, total, meta: `${best || 0}/${total}` });
+    return View.previewCard({ top: `${LessonArt.svg((TextsView.PLACE[t.kind] || "library").split(" ")[0])}${this.preview(t)}`, topClass: `k-${t.kind}`, color: TextsView.KIND_COLORS[t.kind] || "#8C8DF5", level: t.level, action: "topen", value: t.id, title: t.title,
+      sub: `${t.kindLabel}, ${t.wordCount} palavras`, badge: best == null ? "" : best === total ? "Perfeito" : "Feito", state: best == null ? "new" : best === total ? "done" : "doing", on: best || 0, total, meta: `${best || 0}/${total}` });
   }
 
   textPage(t) {

@@ -4,7 +4,7 @@ A web app for **learning English from A1 to C2**, made for Portuguese speakers a
 
 ## Open it
 
-Double-click `index.html`. Your progress is saved in that browser, so make a backup now and then (**Progresso → Guardar cópia**).
+Double-click `index.html`. Your progress is saved in that browser, so make a backup now and then (**Passaporte → Cópia**).
 
 ## Every day
 
@@ -41,14 +41,14 @@ Words from a lesson enter the test on the next day. Each correct answer in the t
 
 ## Styles
 
-The **Estilo** button switches between three looks: kids, young people and adults. It does not affect your progress.
+The **Estilo** button switches between four looks: travel (default), kids, young people and adults. It does not affect your progress.
 
 ## For developers
 
 Plain JavaScript classes and CSS, with no framework and no build step. Scripts load in the order given in `index.html`.
 
 ```
-css/            style.css (base), metro.css (current look), skins.css (styles)
+css/            style.css (base), metro.css (base look), skins.css (styles), viagem.css (travel look and page headers)
 js/data/        content: lessons, glossary, grammar, texts, phrases, games
 js/models/      rules: progress, quizzes, exams, daily trip
 js/views/       one file per screen

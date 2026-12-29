@@ -14,7 +14,7 @@ class Fx {
   static id(el) { return `${el.dataset.side || ""}:${el.dataset.v || ""}`; }
 
   static snapshot(main) {
-    const all = s => [...main.querySelectorAll(s)].filter(e => !e.closest(".exitem,.lessondone,.mkb,.keys"));
+    const all = s => [...main.querySelectorAll(s)].filter(e => !e.closest(".extile,.exlog,.lstext.over,.mkb,.keys"));
     return {
       ok: all(".opt.ok,.bcell.ok"), no: all(".opt.no"), fbOk: all(".fb.ok").length, fbNo: all(".fb.no").length,
       bars: all(".bar>i:not([id])").map(i => i.style.width),

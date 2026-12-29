@@ -2,35 +2,44 @@
 class HomeView extends View {
   get tab() { return "hoje"; }
 
-  static open = null; // o que está aberto em baixo: "lista", "mapa", "palavras" ou nada
+  static arrived = false; // o metro só chega a andar da primeira vez que abres a página
+  static open = null; // o que está aberto em baixo: "lista", "palavras" ou nada
 
-  // À vista só a viagem, o treino e a meta; o resto abre-se com os botões de baixo
+  // À vista: a estação com a lição e a viagem do dia, a meta, a semana e quatro caminhos à escolha
   render() {
     const open = HomeView.open;
-    this.map = open === "mapa" ? new MetroMap(this.app) : null;
-    return `${this.heroCard()}
-      ${this.app.trip.banner()}
+    return `${this.stationCard()}
       ${this.app.trip.done ? RunView.banner(this.app) : ""}
-      <div class="hcols">${this.trainCard()}${this.goalCard()}</div>
-      ${this.quickRow()}
-      <div id="hmore">${open === "lista" ? this.board() : open === "mapa" ? `<div id="metro">${this.map.render()}</div>` : open === "palavras" ? this.wordsOfMomentCard() : ""}</div>
+      <div class="hcols">${this.goalCard()}${Calendar.week(this.progress)}</div>
+      ${this.picks()}
+      ${this.moreRow()}
+      <div id="hmore">${open === "lista" ? this.board() : open === "palavras" ? this.wordsOfMomentCard() : ""}</div>
       ${this.backupReminder()}`;
   }
 
-  // Próxima lição, próximo boss e os botões que abrem o resto
-  quickRow() {
-    const p = this.progress, C = ThemesView.LEVEL_COLORS, next = p.nextTheme(this.dict), out = [];
-    const btn = (color, title, info, attrs) => `<button class="hq" style="--lc:${color}" ${attrs}><b>${this.esc(title)}</b><small>${this.esc(info)}</small></button>`;
-    const toggle = (id, color, title, info) => btn(color, title, info, `data-action="hopen" data-v="${id}" aria-expanded="${HomeView.open === id}"`);
-    if (next) out.push(btn(C[next.level], next.pt, `Próxima lição, ${next.size} palavras`, `data-action="open" data-v="${next.id}"`));
+  // Quatro maneiras de estudar agora, cada uma já com uma escolha feita
+  picks() {
+    const p = this.progress, C = ThemesView.LEVEL_COLORS, out = [];
+    const pick = (svg, kind, title, text, color, attrs) => `<button class="pick" style="--lc:${color}" ${attrs}><span class="pkart">${svg}</span><span class="pktext"><small>${kind}</small><b>${this.esc(title)}</b><span>${this.esc(text)}</span></span></button>`;
+    const chat = CHATS.find(c => !p.data.adv[ChatView.key(c)]) || CHATS[DateUtils.dayNumber() % CHATS.length];
+    out.push(pick(ChatArt.still(chat), "Conversa", chat.title, `Com ${chat.who}, nível ${chat.level}`, C[chat.level], `data-action="chat" data-v="${chat.id}"`));
+    const games = GameView.GAMES.filter(g => g[0] === "game" && g[1] !== "story"), g = games[DateUtils.dayNumber() % games.length];
+    out.push(pick(GamePics.svg(g[1]), "Jogo de hoje", g[3], g[4], GameView.COLORS[g[5]], `data-action="hgame" data-v="${g[1]}"`));
+    const story = StoryView.nextUnread(this.app), text = this.suggestedText();
+    if (story) out.push(pick(GameArt.svg(CityArt.THUMB[story.city.level] || "story"), "História", story.chapter.title, story.city.city, "#F062B0", `data-action="storyopen" data-v="${story.chapter.id}"`));
+    else if (text) out.push(pick(LessonArt.of("newspaper"), "Texto", text.title, `Nível ${text.level}`, C[text.level], `data-action="planText" data-v="${text.id}"`));
     const foe = MiniExam.next(this.app.examContext());
     if (foe) {
       const left = foe.required - foe.lessonsDone, boss = BossArt.get(foe.boss);
-      out.push(btn(boss.color, boss.name, foe.ready ? `${foe.title}: pronto para lutar` : `${foe.title}: ${left === 1 ? "falta 1 lição" : `faltam ${left} lições`}`, `data-action="gexam" data-v="${foe.id}"`));
+      out.push(pick(BossArt.svg(foe.boss), foe.title, boss.name, foe.ready ? "Pronto para lutar" : left === 1 ? "Falta 1 lição" : `Faltam ${left} lições`, boss.color, `data-action="gexam" data-v="${foe.id}"`));
     }
-    out.push(toggle("lista", "#FFB627", "Mais para hoje", `${this.departures().length} coisas para fazer`), toggle("mapa", "#4C93FF", "Mapa das lições", "Todas as estações"));
-    if (DailyFun.wordsOfMoment(this.app).length) out.push(toggle("palavras", "#F062B0", "Palavras do momento", "Mudam de vez em quando"));
-    return `<div class="hquick">${out.join("")}</div>`;
+    return `<div class="picks n${out.length}">${out.join("")}</div>`;
+  }
+
+  // O resto abre-se por baixo
+  moreRow() {
+    const toggle = (id, title, info) => `<button class="hmbtn" data-action="hopen" data-v="${id}" aria-expanded="${HomeView.open === id}"><b>${title}</b><span>${info}</span></button>`;
+    return `<div class="hmrow">${toggle("lista", "Mais para hoje", `${this.departures().length} sugestões`)}${DailyFun.wordsOfMoment(this.app).length ? toggle("palavras", "Palavras do momento", "Mudam de vez em quando") : ""}</div>`;
   }
 
   /* ----- painel de partidas: cada linha é uma coisa para fazer hoje, pela ordem que mais ajuda ----- */
@@ -94,7 +103,17 @@ class HomeView extends View {
     if (!p.wordCount || (last && DateUtils.addDays(last, 7) > DateUtils.today())) return "";
     return `<section class="panel"><div class="eyebrow">Cópia de segurança</div>
       <p class="muted" style="margin:0">${last ? `A última cópia foi a ${this.esc(DateUtils.format(last))}.` : "Ainda não guardaste nenhuma cópia."} Guarda o progresso num ficheiro, para não o perderes se o navegador limpar os dados.</p>
-      <div class="row"><button class="btn small" data-action="nav" data-v="progresso">Fazer cópia agora</button></div></section>`;
+      <div class="row"><button class="btn small" data-action="nav" data-v="copia">Fazer cópia agora</button></div></section>`;
+  }
+
+  // A estação: saudação, placa com a lição onde vais, o metro e a viagem do dia
+  stationCard() {
+    const h = new Date().getHours();
+    const adv = this.progress.data.adv, fresh = CHATS.filter(c => !adv[ChatView.key(c)]);
+    const people = [...fresh, ...CHATS.filter(c => !fresh.includes(c))].slice(0, 4);
+    const t = this.progress.currentTheme(this.dict), left = t ? Progress.LESSON_PARTS.length - this.progress.partsDone(t.id) : 0;
+    const sign = t ? `<button class="stsign" style="--lc:${ThemesView.LEVEL_COLORS[t.level]}" data-action="open" data-v="${t.id}" ${left < Progress.LESSON_PARTS.length ? 'data-section="exercicios"' : ""}><small>${left < Progress.LESSON_PARTS.length ? `Continuar, ${left === 1 ? "falta 1 parte" : `faltam ${left} partes`}` : "Próxima paragem"}</small><b>${this.esc(t.pt.replace(" · ", ", "))}</b></button>` : "";
+    return `<section class="station ${HomeView.arrived ? "" : "arrive"}"><div class="stscene">${ChatArt.station(people, t?.level || "C2", h >= 20 || h < 7)}${this.heroCard()}${sign}</div>${this.app.trip.banner()}</section>`;
   }
 
   // Cabeçalho: saudação conforme a hora e o nível com a barra de XP
@@ -103,7 +122,7 @@ class HomeView extends View {
     const hello = h < 6 ? "Boa noite" : h < 13 ? "Bom dia" : h < 20 ? "Boa tarde" : "Boa noite";
     const lv = p.level, from = Progress.xpFor(lv), to = Progress.xpFor(lv + 1);
     const pct = Math.round((p.xp - from) / (to - from) * 100);
-    return `<div class="hhead"><div><h1>${hello}</h1><p class="muted">${this.esc(DateUtils.format(DateUtils.today()))}</p></div>
+    return `<div class="hhead"><div><h1>${hello}</h1><p>${this.esc(DateUtils.format(DateUtils.today()))}</p></div>
       <button class="hhlevel" data-action="nav" data-v="progresso"><span class="hhrank">Nível ${lv}, ${this.esc(Rank.title(lv))}</span><span class="hhxp">faltam ${to - p.xp} XP</span>
         <span class="bar"><i style="width:${pct}%"></i></span></button></div>`;
   }
@@ -111,23 +130,23 @@ class HomeView extends View {
   // Meta diária: a roleta decide quantos exercícios são precisos para a sequência subir hoje
   goalCard() {
     const p = this.progress;
-    const rules = `<details class="hrules"><summary>O que conta para a meta?</summary><span class="muted" style="font-size:.85rem">Contam os exercícios de cada lição (frases, ligar, escolher a tradução, pronúncia, escrever e teste misto), as perguntas de um texto, cada jogo que acabas, as lições de gramática, o desafio do dia, os desafios de 60 segundos, os cartões, as conversas, a revisão dos erros e as traduções. Ler as palavras e o mini-texto não conta. Cada um só conta uma vez por dia.</span></details>`;
+    const list = (title, items) => `<div><b>${title}</b><ul>${items.map(x => `<li>${x}</li>`).join("")}</ul></div>`;
+    const rules = `<details class="hrules"><summary>O que conta para a meta?</summary><div class="hrbox">${list("Conta", ["Exercícios das lições", "Perguntas de um texto", "Cada jogo acabado", "Lições de gramática", "Desafio do dia e desafios de 60 s", "Cartões e conversas", "Revisão dos erros", "Traduções"])}${list("Não conta", ["Ler as palavras", "Ler o mini-texto", "Repetir o mesmo no mesmo dia"])}</div></details>`;
     if (!p.spun) {
-      return `<section class="panel goalp"><div class="eyebrow">Meta de hoje</div>
+      return `<section class="panel goalp"><div class="gpt"><div class="eyebrow">Meta de hoje</div>
         <h2>Roda a roleta!</h2>
         <p class="muted" style="margin:0">A sorte decide quantos exercícios tens de fazer hoje (de 2 a 10) para a sequência subir.${p.todayCount ? ` Os ${p.todayCount} que já fizeste hoje contam.` : ""}</p>
-        ${this.wheel()}
-        <div class="row" style="justify-content:center"><button class="btn" data-action="spin">Rodar</button></div>${rules}</section>`;
+        <button class="btn" data-action="spin">Rodar</button></div>${this.wheel()}${rules}</section>`;
     }
     const pct = Math.min(100, Math.round(p.todayCount / p.goal * 100));
     const left = p.goal - p.todayCount;
     const msg = p.goalMet
-      ? `Meta cumprida! Hoje a tua sequência subiu para ${p.streak()} dia${p.streak() === 1 ? "" : "s"}.`
+      ? `Hoje a tua sequência subiu para ${p.streak()} dia${p.streak() === 1 ? "" : "s"}.`
       : `Faltam ${left} exercício${left === 1 ? "" : "s"} para a sequência subir hoje.`;
-    return `<section class="panel hgoal ${p.goalMet ? "met" : ""}"><div class="hring" style="--p:${pct}"><b>${Math.min(p.todayCount, p.goal)}<small>/${p.goal}</small></b></div>
+    return `<section class="panel hgoal ${p.goalMet ? "met" : ""}">${p.goalMet ? MedalArt.svg("days10", 3) : `<div class="hring" style="--p:${pct}"><b>${Math.min(p.todayCount, p.goal)}<small>/${p.goal}</small></b></div>`}
       <div class="hgtext"><div class="eyebrow">Meta de hoje</div>
         <h2 style="margin:0">${p.goalMet ? "Meta cumprida!" : `${Math.min(p.todayCount, p.goal)} de ${p.goal} exercícios`}</h2>
-        <p class="muted" style="margin:0">${msg}</p>${rules}</div></section>`;
+        <span class="gpips" aria-hidden="true">${Array.from({ length: p.goal }, (_, i) => `<i class="${i < p.todayCount ? "on" : ""}"></i>`).join("")}</span><p class="muted" style="margin:0">${msg}</p></div>${rules}</section>`;
   }
 
   // Roleta com os números de 2 a 10; o ponteiro está no topo
@@ -194,18 +213,15 @@ class HomeView extends View {
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   }
 
-  // Calendário e sequências
-  trainCard() {
-    return `<section class="panel traincard"><h2>O teu treino</h2><div class="traincols"><div id="traincal">${Calendar.html(this.progress)}</div>
-      <div class="strks">${Calendar.streaks(this.progress)}</div></div></section>`;
-  }
-
   onAction(action, value) {
     switch (action) {
       case "hopen":
         HomeView.open = HomeView.open === value ? null : value;
         this.app.render();
         if (HomeView.open) document.getElementById("hmore").scrollIntoView({ block: "nearest", behavior: Fx.motion ? "smooth" : "auto" });
+        return true;
+      case "hgame":
+        this.app.show(new (GameView.views()[value])(this.app));
         return true;
       case "storyopen":
         this.app.show(new StoryView(this.app, value));
@@ -230,8 +246,8 @@ class HomeView extends View {
   }
 
   afterRender() {
+    HomeView.arrived = true;
     this.watchMoment();
-    this.map?.mount(document.querySelector("#metro .metro"));
     clearInterval(this.boardTimer);
     this.boardTimer = setInterval(() => {
       const el = document.getElementById("bclock");

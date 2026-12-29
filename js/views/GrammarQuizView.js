@@ -3,9 +3,15 @@ class GrammarQuizView extends View {
   constructor(app, quiz) {
     super(app);
     this.quiz = quiz;
+    this.look = Utils.pick(CHATS).look;
   }
 
   get tab() { return "gramatica"; }
+
+  get focus() { return true; }
+
+  // Correção no fundo do ecrã e alguém a perguntar; o combate com o boss tem o seu próprio desenho
+  get asks() { return true; }
 
   render() {
     return this.quiz.finished ? this.resultScreen() : this.questionScreen();
@@ -34,9 +40,9 @@ class GrammarQuizView extends View {
       : x.t === "r" && x.h ? `<div class="muted">Começa com: <b>${this.esc(x.h)}</b></div>`
       : x.t === "w" && x.h ? `<div class="muted">${this.esc(x.h)}</div>` : "";
     const area = x.t === "c" ? this.options(x) : this.writeForm(a, x.t === "r");
+    const ask = `<div class="eyebrow">${GrammarExercise.KINDS[x.t]}</div><p class="sentence">${this.sentence(x.q)}</p>${hint}`;
     return `${x.passage ? `<section class="panel reading"><h2>${this.esc(x.passage.title)}</h2>${x.passage.paragraphs.map(p => `<p style="margin:0">${this.esc(p)}</p>`).join("")}</section>` : ""}
-      <section class="panel quizcard" style="gap:16px"><div class="eyebrow">${GrammarExercise.KINDS[x.t]}</div>
-        <p class="sentence">${this.sentence(x.q)}</p>${hint}${area}${a ? this.feedback(x, a) : ""}</section>`;
+      <section class="panel quizcard" style="gap:16px">${this.asks ? View.asker(this.look, a, ask) : ask}${area}${a && !this.asks ? this.feedback(x, a) : ""}</section>${a && this.asks ? this.feedback(x, a) : ""}`;
   }
 
   options(x) {
@@ -53,6 +59,7 @@ class GrammarQuizView extends View {
   }
 
   feedback(x, a) {
+    if (this.asks) return View.band(a.ok, `<div class="qbword"><b>${this.esc(x.answers[0])}</b></div>${x.why ? `<div class="qbwhy">${this.esc(x.why)}</div>` : ""}`, "gnext");
     return `<div class="fb ${a.ok ? "ok" : "no"}">${a.ok ? "Certo!" : "Errado."}</div>
       <div class="answer">${a.ok ? "" : `<div><span class="eyebrow">Resposta certa</span> <span class="pt">${this.esc(x.answers[0])}</span></div>`}
         ${x.why ? `<div class="muted">${this.esc(x.why)}</div>` : ""}</div>

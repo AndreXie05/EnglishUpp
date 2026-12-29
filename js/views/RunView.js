@@ -18,7 +18,7 @@ class RunView extends View {
 
   static banner(app) {
     const best = app.progress.data.runBest || 0;
-    return `<button class="runbanner" data-action="run"><span class="rbtrack" aria-hidden="true">${RunView.train()}</span>
+    return `<button class="runbanner" data-action="run"><span class="rbscene" aria-hidden="true">${ChatArt.station([1, 7, 11, 15].map(i => CHATS[i]), "C1", true)}</span>
       <span class="rbtext"><b>Último metro</b><span>Não sabes por onde começar? Entra e responde para o metro não parar.</span></span>
       <span class="rbgo"><span class="btn">Jogar agora</span>${best ? `<small>Recorde: ${best} certas</small>` : ""}</span></button>`;
   }

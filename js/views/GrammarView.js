@@ -8,6 +8,9 @@ class GrammarView extends View {
 
   get tab() { return "gramatica"; }
 
+  get hub() { return this.lesson ? null : "gramatica"; }
+  get city() { return this.currentLevel; }
+
   get lessons() { return this.app.grammar; }
 
   get currentLevel() {
@@ -21,41 +24,6 @@ class GrammarView extends View {
 
   render() {
     return this.lesson ? this.lessonPage(this.lesson) : this.listPage();
-  }
-
-  // Gramática tem quatro partes (lições, verbos, o guia dos tempos e as preposições), com o mesmo seletor no topo de cada uma
-  static SECTIONS = [["lessons", "📐", "Lições"], ["verbs", "🔁", "Verbos"], ["tenses", "📘", "Tempos verbais"], ["preps", "📍", "Preposições"]];
-
-  // Cabeçalho de cada parte: título simples e o seletor das partes por baixo
-  static header(view, active, eyebrow, title, desc = "") {
-    return `<div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1>${desc ? `<p class="muted" style="margin:4px 0 0">${desc}</p>` : ""}</div>
-      ${GrammarView.sections(view, active)}`;
-  }
-
-  // Seletor das partes: 4 mosaicos a ocupar a largura toda, cada um com a sua cor, ícone e quantos itens tem
-  static SECTION_COLORS = { lessons: "#8C8DF5", verbs: "#F062B0", tenses: "#4C93FF", preps: "#1FBFAA" };
-
-  static sections(view, active) {
-    const count = {
-      lessons: `${view.app.grammar.length} lições`, verbs: `${Verb.all().length} verbos`,
-      tenses: `${TENSE_GUIDE.length} tempos`, preps: `${PrepositionView.PREPS.length} preposições`,
-    };
-    return `<div class="gsecs" role="group" aria-label="Partes da gramática">${GrammarView.SECTIONS.map(([k, icon, name]) =>
-      `<button class="gsec" style="--sc:${GrammarView.SECTION_COLORS[k]}" data-action="gsection" data-v="${k}" aria-pressed="${k === active}">
-        <span class="gsicon" aria-hidden="true">${icon}</span><span class="gstext"><b>${name}</b><small>${count[k]}</small></span></button>`).join("")}</div>`;
-  }
-
-  static openSection(app, section) {
-    if (section === "lessons") app.show(new GrammarView(app));
-    else if (section === "verbs") app.show(new VerbsView(app));
-    else if (section === "preps") app.show(new PrepositionView(app));
-    else {
-      app.progress.data.tensesSeen = true;
-      app.save();
-      app.show(new VerbsView(app, null, "tenses"));
-    }
-    window.scrollTo(0, 0);
-    return true;
   }
 
   // Ícone de cada lição pelo tema (a primeira regra que bate com o id ganha)
@@ -85,8 +53,7 @@ class GrammarView extends View {
         <div class="eyebrow">${this.progress.grammarScore(next.id) == null ? "Próxima lição" : `Está na hora de rever${due > 1 ? ` (${due} lições à espera)` : ""}`} · ${next.level}</div>
         <h2>${this.esc(next.pt)}</h2>
         <div class="row"><button class="btn" data-action="gopen" data-v="${next.id}">Abrir lição</button></div></section>` : "";
-    return `${GrammarView.header(this, "lessons", `${doneIn(this.lessons)} de ${this.lessons.length} lições feitas`, "Gramática", "As regras do inglês explicadas em português, com exemplos e exercícios.")}
-      ${hero}
+    return `${hero}
       <div class="tabs lvtabs" role="group" aria-label="Nível">${ProgressView.LEVELS.map(([code]) => {
         const ls = this.lessons.filter(l => l.level === code);
         return `<button data-action="glevel" data-v="${code}" aria-pressed="${code === level}">${code}<span class="tabcount">${ls.length ? `${doneIn(ls)}/${ls.length}` : "em breve"}</span></button>`;
@@ -192,8 +159,6 @@ class GrammarView extends View {
         this.level = this.lesson.level;
         this.lesson = null;
         break;
-      case "gsection":
-        return GrammarView.openSection(this.app, value);
       case "gstart":
         this.app.show(new GrammarQuizView(this.app, new GrammarQuiz(this.lessons.find(l => l.id === value))));
         return true;

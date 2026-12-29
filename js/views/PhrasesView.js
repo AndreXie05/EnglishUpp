@@ -11,6 +11,8 @@ class PhrasesView extends View {
 
   get tab() { return "frases"; }
 
+  get hub() { return "frases"; }
+
   // Frases soltas: as de looseSentences.js e as de freeSentences.js, sem repetidas: [{ en, pt, level }]
   static loose() {
     if (!PhrasesView._loose) {
@@ -29,18 +31,18 @@ class PhrasesView extends View {
 
   // Os dois modos, no mesmo estilo do seletor das partes da Gramática (mosaicos a ocupar a largura toda)
   modeSwitch() {
-    const modes = [["situations", "💬", "Por situação", `${PHRASES.length} situações`, "#B27BEB"], ["loose", "🎲", "Frases soltas", `${PhrasesView.loose().length} frases`, "#FFB627"]];
+    const modes = [["situations", "street signs", "Por situação", `${PHRASES.length} situações`, "#B27BEB"], ["loose", "library books", "Frases soltas", `${PhrasesView.loose().length} frases`, "#FFB627"]];
     return `<div class="gsecs two" role="group" aria-label="Tipo de frases">${modes.map(([k, icon, name, sub, color]) =>
       `<button class="gsec" style="--sc:${color}" data-action="pmode" data-v="${k}" aria-pressed="${this.mode === k}">
-        <span class="gsicon" aria-hidden="true">${icon}</span><span class="gstext"><b>${name}</b><small>${sub}</small></span></button>`).join("")}</div>`;
+        <span class="gspic" aria-hidden="true">${LessonArt.svg(icon)}</span><span class="gstext"><b>${name}</b><small>${sub}</small></span></button>`).join("")}</div>`;
   }
 
   render() {
     if (this.mode === "loose") return this.looseScreen();
     const levels = ["A1", "A2", "B1", "B2", "C1", "C2"].filter(l => PHRASES.some(p => p.level === l));
     const list = this.level ? PHRASES.filter(p => p.level === this.level) : PHRASES;
-    return `<div><div class="eyebrow">${PHRASES.length} situações · ${PHRASES.reduce((n, p) => n + p.lines.length, 0)} frases</div><h1>Frases úteis</h1></div>
-      ${this.modeSwitch()}
+    const p = PHRASES[DateUtils.dayNumber() % PHRASES.length], line = p.lines[DateUtils.dayNumber() % p.lines.length];
+    return `${this.open ? "" : View.feature({ svg: LessonArt.of(GameArt.phrase(p.id)), eyebrow: "Frase do dia", title: line[0], text: Array.isArray(line) ? line.find((x, i) => i && /[a-zà-ú]/i.test(x) && !/[ˈəɪʊæ]/.test(x)) || "" : "", attrs: `data-action="ptoggle" data-v="${p.id}"`, label: `Mais frases: ${this.esc(p.pt.toLowerCase())}` })}${this.modeSwitch()}
       <div class="tabs lvtabs" role="group" aria-label="Nível"><button data-action="plevel" data-v="" aria-pressed="${!this.level}">Todas</button>${levels.map(l =>
         `<button data-action="plevel" data-v="${l}" aria-pressed="${this.level === l}">${l}</button>`).join("")}</div>
       ${this.open ? this.openPanel(PHRASES.find(p => p.id === this.open)) : ""}
@@ -51,7 +53,7 @@ class PhrasesView extends View {
   card(p) {
     const open = this.open === p.id;
     return View.sceneCard({ art: GameArt.phrase(p.id), color: ThemesView.LEVEL_COLORS[p.level], action: "ptoggle", value: p.id, level: p.level, title: p.pt,
-      text: open ? "Aberta em cima" : `${p.lines.length} frases com pronúncia e tradução`, quote: p.lines[0][0], state: open ? "Aberta" : "", pressed: open });
+      text: open ? "Aberta em cima" : `${p.lines.length} frases`, quote: p.lines[0][0], state: open ? "Aberta" : "", pressed: open });
   }
 
   // Frases da situação aberta, por cima da grelha

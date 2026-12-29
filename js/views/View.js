@@ -10,8 +10,25 @@ class View {
   // Mostra o botão do dicionário rápido neste ecrã? (ecrãs de exercício)
   get dictOk() { return false; }
 
+  // Ecrã limpo, sem o menu (exercícios com saída própria)
+  get focus() { return false; }
+
   // Separador da barra de navegação que fica ativo neste ecrã
   get tab() { return null; }
+
+  // Página de entrada de uma zona: mostra o topo com a paisagem e os separadores (Hub). Nos ecrãs de dentro é null
+  get hub() { return null; }
+
+  // Correção no fundo do ecrã, com o botão para continuar; body já vem com o HTML escapado
+  static band(ok, body, action, label = "Continuar") {
+    return `<div class="qband ${ok ? "good" : "bad"}"><div class="qbin"><i aria-hidden="true">${ok ? "✓" : "✕"}</i><div class="qbtext"><div class="fb ${ok ? "ok" : "no"}" role="status">${ok ? Utils.pick(["Certo!", "Boa!", "Isso mesmo!", "Acertaste!"]) : "A resposta certa é:"}</div>${body}</div>
+      <button class="btn" id="nextbtn" data-action="${action}">${label}</button></div></div>`;
+  }
+
+  // Quem te faz as perguntas nos exercícios: uma das pessoas das conversas, que reage à resposta
+  static asker(look, answered, body) {
+    return `<div class="qask">${ChatArt.person(look, answered ? (answered.ok ? "happy" : "unsure") : "rest")}<div class="qbubble">${body}</div></div>`;
+  }
 
   // Resumo dos últimos 7 dias
   weekPart() {
@@ -36,11 +53,17 @@ class View {
         <span class="pvfoot"><span class="pvsegs">${segs}</span><span>${meta}</span></span></span></button>`;
   }
 
+  // Destaque no topo de uma página: o texto à esquerda, a cena à direita com uma fala por cima
+  static feature({ svg, eyebrow, title, text, quote = "", attrs, label }) {
+    const e = Utils.esc;
+    return `<section class="tvhero feature">${svg}${quote ? `<span class="ftquote" lang="en">${e(quote)}</span>` : ""}<div class="tvtext"><small>${e(eyebrow)}</small><h2>${e(title)}</h2><p>${e(text)}</p><button class="btn" ${attrs}>${label}</button></div></section>`;
+  }
+
   // Cartão com uma cena desenhada (conversas, histórias e cidades)
-  static sceneCard({ art, color, action, value, level, title, text, quote = "", state, fresh = false, off = false, pressed = null }) {
+  static sceneCard({ art, svg = "", color, action, value, level, title, text, quote = "", state, fresh = false, off = false, pressed = null }) {
     const e = Utils.esc;
     return `<button class="scard" style="--lc:${color || "var(--accent)"}" data-action="${action}" data-v="${e(value)}" ${off ? "disabled" : ""} ${pressed == null ? "" : `aria-pressed="${pressed}"`}>
-      <span class="scart">${GameArt.svg(art)}<span class="scstate ${fresh ? "new" : ""}">${e(state)}</span></span>
+      <span class="scart">${svg || LessonArt.of(art)}<span class="scstate ${fresh ? "new" : ""}">${e(state)}</span></span>
       <span class="scbody">${quote ? `<span class="scquote">${e(quote)}</span>` : ""}<span class="sctitle"><b>${e(title)}</b><span class="sclevel">${e(level)}</span></span><span class="sctext">${e(text)}</span></span></button>`;
   }
 

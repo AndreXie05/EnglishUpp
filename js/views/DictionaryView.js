@@ -11,11 +11,12 @@ class DictionaryView extends View {
 
   get tab() { return "dicionario"; }
 
+  get hub() { return "dicionario"; }
+
   get recent() { return this.progress.data.dictRecent || []; }
 
   render() {
-    return `<section class="panel dhero"><div class="eyebrow">${this.dict.entries.length} palavras</div><h1>Dicionário 📖</h1>
-        <p style="margin:0">Todas as palavras das lições e dos textos. Escreve em inglês ou em português.</p>
+    return `<section class="panel dhero"><p style="margin:0">Todas as palavras das lições e dos textos. Escreve em inglês ou em português.</p>
         <div class="dsearch"><span aria-hidden="true">🔍</span><input type="search" id="dsearch" placeholder="Procura uma palavra…" autocomplete="off" autocapitalize="off" spellcheck="false" value="${this.esc(this.query)}" aria-label="Procurar palavra"></div>
         <div id="drecent">${this.recentHtml()}</div></section>
       <div class="dletters" role="group" aria-label="Letra">${DictionaryView.LETTERS.map(l =>
@@ -29,14 +30,14 @@ class DictionaryView extends View {
     return `<div class="drecent">${r.length ? `<span class="muted">🕘 Recentes:</span>${r.map(q =>
       `<button class="dchip" data-action="drecent" data-v="${this.esc(q)}">${this.esc(q)}</button>`).join("")}
       <button class="linkbtn" data-action="dclear">Limpar</button>` : ""}
-      <button class="dchip dice" data-action="drandom">🎲 Palavra ao acaso</button></div>`;
+      <button class="dchip dice" data-action="drandom">Palavra ao acaso</button></div>`;
   }
 
   results() {
     let list;
     if (this.query.trim()) list = this.dict.search(this.query);
     else if (this.letter) list = this.dict.byLetter(this.letter);
-    else return `<div class="dempty"><span aria-hidden="true">🔤</span><p style="margin:0">Escreve uma palavra, escolhe uma letra ou experimenta uma palavra ao acaso.</p></div>`;
+    else return `<div class="dempty tvdict">${TestView.banner("library books")}<p>Escreve uma palavra, escolhe uma letra ou experimenta uma palavra ao acaso.</p></div>`;
     if (!list.length) {
       const q = this.query.trim();
       return `<div class="dempty"><span aria-hidden="true">🤔</span><p style="margin:0">Não encontrei “${this.esc(q)}”: esta palavra não é usada no site.

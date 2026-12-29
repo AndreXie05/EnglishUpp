@@ -16,7 +16,10 @@ class VerbsView extends View {
     this.vpage = 0; // página da lista de verbos (VerbsView.PER_PAGE de cada vez)
   }
 
-  get tab() { return "gramatica"; }
+  get tab() { return this.page === "tenses" ? "tempos" : "verbos"; }
+
+  get hub() { return this.verb ? null : this.tab; }
+  get city() { return this.progress.currentTheme(this.dict)?.level; }
 
   get verbs() {
     return Verb.all().filter(v => (this.filter === "all" || (this.filter === "irregular") === v.irregular) && v.matches(this.query))
@@ -34,8 +37,7 @@ class VerbsView extends View {
       <span class="gt-top"><span class="gt-icon" aria-hidden="true">${icon}</span>${rec ? `<span class="gt-rec">${rec}</span>` : ""}</span>
       <span class="gt-body"><span class="gt-name">${name}</span><span class="gt-desc">${desc}</span></span><span class="gt-play">Começar ▶</span></button>`;
     const verbBest = this.progress.data.verbBest;
-    return `${GrammarView.header(this, "verbs", `${all.length} verbos · ${all.filter(v => v.irregular).length} irregulares`, "Verbos", "Os verbos mais usados, com o passado, o particípio e a conjugação em cada tempo. Clica num verbo para ver a tabela completa.")}
-      <div class="vtiles">
+    return `<div class="vtiles">
         ${tile("vdrill", "#4C93FF", "🎯", `Treinar ${this.filter === "all" ? "todos" : this.filter === "regular" ? "os regulares" : "os irregulares"}`, "15 perguntas em todos os tempos", best != null ? `🏅 ${best}%` : "")}
         ${tile("vchallenge", "#FFB627", "⏱️", "Desafio de 60 s", "Quantos acertas em 1 minuto?", verbBest ? `🏆 ${verbBest}` : "")}
       </div>
@@ -129,8 +131,7 @@ class VerbsView extends View {
         ${g.note ? `<p class="muted" style="margin:0">💡 ${this.rich(g.note)}</p>` : ""}
         <div class="row"><button class="btn small ghost" data-action="vdrilltense" data-v="${g.tense}">Treinar só este tempo</button>${lesson ? `<button class="linkbtn" data-action="vlesson" data-v="${lesson.id}">Lição completa: ${this.esc(lesson.pt)}</button>` : ""}</div></section>`;
     }
-    return `${GrammarView.header(this, "tenses", "Gramática", "Os tempos verbais", "Presente, passado e futuro, e como o inglês diz se a ação está a acontecer ou já aconteceu.")}
-      <div class="tsteps" role="group" aria-label="Partes do guia">${tabs}</div>
+    return `<div class="tsteps" role="group" aria-label="Partes do guia">${tabs}</div>
       <div class="bar"><i style="width:${step / last * 100}%"></i></div>
       ${body}
       <div class="row" style="justify-content:space-between"><button class="btn ghost" data-action="vstep" data-v="${step - 1}" ${step === 0 ? "disabled" : ""}>← Anterior</button>
@@ -184,8 +185,6 @@ class VerbsView extends View {
         document.getElementById("vlist").innerHTML = this.list();
         document.getElementById("vlist").scrollIntoView({ block: "nearest" });
         return true;
-      case "gsection":
-        return GrammarView.openSection(this.app, value);
       case "vtenses":
         this.page = "tenses";
         this.step = 0;
